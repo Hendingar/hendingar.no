@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { brokenBeforeHydration } from '../broken-image.ts';
 	/**
 	 * A source's own icon, hotlinked, with initials as the fallback.
 	 *
@@ -39,6 +40,7 @@
 		decoding="async"
 		referrerpolicy="no-referrer"
 		onerror={() => (failed = true)}
+		{@attach brokenBeforeHydration(() => (failed = true))}
 	/>
 {:else}
 	<span class="icon icon--fallback" style:--size={size} aria-hidden="true">{initials}</span>
