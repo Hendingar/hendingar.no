@@ -16,17 +16,20 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 /** A tile nobody else in this file touches. */
 const tile = (page: Page, n: number) => page.locator('article.tile').nth(n);
 
+/** The heart count on the "Meg" icon in the menu bar — there only once something is hearted. */
+const menuCount = (page: Page) => page.locator('nav a[href="/meg"] .mast__count');
+
 async function countOf(t: Locator): Promise<number> {
 	const n = t.locator('.heart__n');
 	return (await n.count()) === 0 ? 0 : Number(((await n.textContent()) ?? '0').trim());
 }
 
-test('hearting persists across a reload and reveals the Hjarta menu item', async ({ page }) => {
+test('hearting persists across a reload and shows on the Meg icon', async ({ page }) => {
 	await page.goto('/hendingar');
 
-	// Absent until something is hearted: a permanent empty item would advertise a feature the
-	// reader has not used, on every page, forever.
-	await expect(page.locator('nav a[href="/hjarta"]')).toHaveCount(0);
+	// No count until something is hearted: a permanent zero would advertise a feature the reader
+	// has not used, on every page, forever.
+	await expect(menuCount(page)).toHaveCount(0);
 
 	const target = tile(page, 0);
 	/*
@@ -42,14 +45,13 @@ test('hearting persists across a reload and reveals the Hjarta menu item', async
 	await expect(heart).toHaveAttribute('aria-pressed', 'true');
 	await expect(target.locator('.heart__n')).toHaveText(String(before + 1));
 
-	const menu = page.locator('nav a[href="/hjarta"]');
-	await expect(menu).toBeVisible();
-	await expect(menu).toContainText('Hjarta');
+	await expect(menuCount(page)).toBeVisible();
+	await expect(page.locator('nav a[href="/meg"]')).toHaveAccessibleName('Meg, 1 hjarta');
 
 	// Survives a reload, which is the whole point of localStorage here.
 	await page.reload();
 	await expect(tile(page, 0).locator('button.heart')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('nav a[href="/hjarta"]')).toBeVisible();
+	await expect(menuCount(page)).toBeVisible();
 
 	await page.goto('/hjarta');
 	await expect(page.getByRole('heading', { level: 1, name: /hjarta/i })).toBeVisible();
@@ -73,13 +75,13 @@ test('un-hearting removes it everywhere, including the menu', async ({ page }) =
 	await heart.click();
 	await expect(heart).toHaveAttribute('aria-pressed', 'true');
 	await expect(target.locator('.heart__n')).toHaveText(String(before + 1));
-	await expect(page.locator('nav a[href="/hjarta"]')).toBeVisible();
+	await expect(menuCount(page)).toBeVisible();
 
 	await heart.click();
 	await expect(heart).toHaveAttribute('aria-pressed', 'false');
 	// The count goes back down rather than leaving a phantom behind.
 	expect(await countOf(tile(page, 2))).toBe(before);
-	await expect(page.locator('nav a[href="/hjarta"]')).toHaveCount(0);
+	await expect(menuCount(page)).toHaveCount(0);
 
 	await page.goto('/hjarta');
 	await expect(page.getByText(/ikkje hjarta noko enno/i)).toBeVisible();
@@ -133,7 +135,7 @@ test('the count is public; the list of what you hearted is not', async ({ page, 
 	const strangerTile = tile(stranger, 3);
 	expect(await countOf(strangerTile)).toBeGreaterThanOrEqual(before + 1);
 	await expect(strangerTile.locator('button.heart')).toHaveAttribute('aria-pressed', 'false');
-	await expect(stranger.locator('nav a[href="/hjarta"]')).toHaveCount(0);
+	await expect(menuCount(stranger)).toHaveCount(0);
 	await other.close();
 });
 

@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * The Jesus switch on /meg: off hides church events (`kyrkjeliv`) in every listing, for this
+ * browser only.
+ *
+ * Hermetic without care: the preference is per-context localStorage, and the seed carries one
+ * church event ("Songkveld i Stord kyrkje", tomorrow) among the others.
+ */
+
+const CHURCH = 'Songkveld i Stord kyrkje';
+const churchTile = (page: import('@playwright/test').Page) =>
+	page.locator('article.tile', { hasText: CHURCH });
+
+test('switching Jesus off hides church events everywhere, and it sticks', async ({ page }) => {
+	await page.goto('/hendingar');
+	await expect(churchTile(page)).toBeVisible();
+	// Only a listing that hides something should say so.
+	await expect(page.getByText('Kyrkjeliv er skjult')).toBeHidden();
+
+	await page.locator('nav a[href="/meg"]').click();
+	await expect(page).toHaveURL(/\/meg$/);
+	const sw = page.getByRole('switch', { name: /jesus/i });
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	await sw.click();
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+
+	await page.goto('/hendingar');
+	await expect(churchTile(page)).toBeHidden();
+	// The rest of the list is still there: this hides one category, not the page.
+	await expect(page.locator('article.tile').first()).toBeVisible();
+	await expect(page.getByText('Kyrkjeliv er skjult')).toBeVisible();
+
+	// Set before first paint, by app.html — not after hydration, which would flash the tile.
+	await page.reload({ waitUntil: 'commit' });
+	await page.waitForSelector('html[data-jesus="av"]', { state: 'attached' });
+	await expect(churchTile(page)).toBeHidden();
+
+	// Back on: the event returns.
+	await page.goto('/meg');
+	await page.getByRole('switch', { name: /jesus/i }).click();
+	await page.goto('/hendingar');
+	await expect(churchTile(page)).toBeVisible();
+});
+
+test('asking for church events by name shows them even with Jesus off', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('hendingar:jesus', 'av'));
+	await page.goto('/hendingar?kategori=kyrkjeliv');
+	await expect(churchTile(page)).toBeVisible();
+});
+
+test('the event’s own page still opens with Jesus off', async ({ page }) => {
+	await page.goto('/hendingar');
+	const href = await churchTile(page).locator('a').first().getAttribute('href');
+	expect(href).toBeTruthy();
+
+	await page.addInitScript(() => localStorage.setItem('hendingar:jesus', 'av'));
+	await page.goto(href!);
+	await expect(page.getByRole('heading', { level: 1, name: CHURCH })).toBeVisible();
+});
+
+test('/meg is not offered to crawlers', async ({ request }) => {
+	const html = await (await request.get('/meg')).text();
+	expect(html).toMatch(/<meta name="robots" content="noindex"/);
+});

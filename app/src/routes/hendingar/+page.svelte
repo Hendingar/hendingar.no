@@ -173,7 +173,8 @@
 	/>
 {/if}
 
-<div class="shell list">
+<!-- Asked for church events by name: the Jesus switch would empty the page, so it stands aside. -->
+<div class="shell list" data-jesus-ok={active === 'kyrkjeliv' ? '' : undefined}>
 	<p class="label">Full liste</p>
 	<!-- The heading states what the list is filtered to, because a page that says only "Musikk"
 	     while also filtered to one library is describing itself inaccurately. -->

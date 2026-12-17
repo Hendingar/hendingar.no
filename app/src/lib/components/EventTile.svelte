@@ -115,7 +115,11 @@
 	);
 </script>
 
-<article class={['tile card-shell frame', kit]} class:tile--featured={featured}>
+<article
+	class={['tile card-shell frame', kit]}
+	class:tile--featured={featured}
+	data-category={event.category}
+>
 	{#snippet thumb()}
 		<EventThumb
 			id={event.id}

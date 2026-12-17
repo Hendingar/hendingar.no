@@ -3,6 +3,17 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!--
+			Before first paint, so a reader who switched Jesus off never sees the church events flash
+			in and out. The nonce is what lets it past the CSP; jesus.svelte.ts sets the same
+			attribute after hydration, so a page where this is blocked still ends up right.
+		-->
+		<script nonce="%sveltekit.nonce%">
+			try {
+				if (localStorage.getItem('hendingar:jesus') === 'av')
+					document.documentElement.dataset.jesus = 'av';
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
