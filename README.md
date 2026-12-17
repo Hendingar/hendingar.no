@@ -109,6 +109,13 @@ account, and every listing links back to whoever published it first.
         went wrong last night. If a source goes quiet, you can see it. We're an index, not a
         replacement.
       </p>
+      <h3>See how it's used</h3>
+      <p>
+        <a href="https://hendingar.no/statistikk"><i>Statistikk</i></a> shows anyone how the site
+        grows, what people open, when they visit, where they come from and whether they come back.
+        It's all anonymous counts in buckets: no cookies, no IP addresses, no identifiers, and an
+        off switch for anyone who'd rather not be counted.
+      </p>
     </td>
   </tr>
 </table>

@@ -84,6 +84,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		'/send-inn',
 		'/ki',
 		'/poppis/hjarta',
+		'/statistikk',
 		'/poppis/vist',
 		// A category listing has its own title and its own set of events — a real page, not a facet.
 		// `?kjelde=` deliberately does not appear: it changes nothing in the head and is a filter.
