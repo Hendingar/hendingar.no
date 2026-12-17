@@ -19,6 +19,17 @@
 			<a href="/ki">Bruk med KI</a>
 		</p>
 		<!--
+			The way in for somebody who wants to help rather than browse. An open-source project that
+			never says where its source is, or how to join, is open in licence only.
+		-->
+		<p class="label">
+			<a href="https://github.com/Hendingar/hendingar.no/blob/main/CONTRIBUTING.md">Bidra</a> ·
+			<a href="https://github.com/Hendingar/hendingar.no">Kjeldekode på GitHub</a> ·
+			<a href="https://github.com/Hendingar/hendingar.no/issues/new?template=event-source.yml"
+				>Tips om ei kjelde</a
+			>
+		</p>
+		<!--
 			The three promises, moved down here from a full-screen band on the front page.
 
 			They are still the things this project rests on — they are just not what somebody
