@@ -4,6 +4,7 @@ import { eventViewDays, events } from '@hendingar/core/schema';
 import type { CategorySlug } from '@hendingar/core/taxonomy';
 import { FACETS, type Facet } from '@hendingar/core/traffic';
 import { db } from './server/db';
+import { GROWTH_WEEKS, HEAT_DAYS, RECENT_DAYS } from './stats.ts';
 
 /**
  * Everything /statistikk draws, in one query function.
@@ -16,13 +17,6 @@ import { db } from './server/db';
  * Held for a minute per process. The page is public and cheap to request; the sums are not free,
  * and they do not change meaningfully within a minute.
  */
-
-/** Weeks of history on the growth chart. */
-export const GROWTH_WEEKS = 26;
-/** The window for "what people look at", "from where" and "do they come back". */
-export const RECENT_DAYS = 30;
-/** The window for the weekday × hour grid: eight of each weekday. */
-export const HEAT_DAYS = 56;
 
 export type WeekRow = {
 	/** Monday of the ISO week, `YYYY-MM-DD`. */

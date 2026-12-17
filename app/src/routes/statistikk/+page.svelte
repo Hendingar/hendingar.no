@@ -7,7 +7,8 @@
 	import HourGrid from '../../lib/components/statistikk/HourGrid.svelte';
 	import WeekBars from '../../lib/components/statistikk/WeekBars.svelte';
 	import { FACET_LABELS, formatCount, formatShare } from '../../lib/content/statistikk.ts';
-	import { siteStatistics, RECENT_DAYS } from '../../lib/stats.remote';
+	import { siteStatistics } from '../../lib/stats.remote';
+	import { RECENT_DAYS } from '../../lib/stats.ts';
 	import { siteStatus } from '../../lib/events.remote';
 
 	/**
