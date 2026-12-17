@@ -60,3 +60,11 @@ test('the footer links here from every page', async ({ request }) => {
 	const html = await (await request.get('/')).text();
 	expect(html).toContain('href="/statistikk"');
 });
+
+test('the footer offers the extras with a reason to click', async ({ page }) => {
+	await page.goto('/');
+	const knask = page.getByRole('navigation', { name: 'Knask' });
+	await expect(knask.getByRole('link', { name: 'Statistikk' })).toBeVisible();
+	await expect(knask.getByRole('link', { name: 'Bruk med KI' })).toBeVisible();
+	await expect(knask).toContainText('hendingar.no/mcp');
+});
