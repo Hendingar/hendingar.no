@@ -17,6 +17,7 @@ import { db } from './server/db';
 import { instantWindowForDays, localDayKey } from './calendar.ts';
 import { notOver, listed, fromSourceGroup, stillListed, tileColumns } from './server/listing.ts';
 import { withStartsIn } from './starts-in.ts';
+import { venueLabelSql } from './server/venue-label.ts';
 
 /**
  * One event: its page, the events related to it, and a film's other screenings.
@@ -57,7 +58,7 @@ export const getEvent = query(z.number().int().positive(), async (id) => {
 			sourceUrl: events.sourceUrl,
 			submissionMethod: events.submissionMethod,
 			verificationNotes: events.verificationNotes,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueAddress: venues.address,
 			venuePostalCode: venues.postalCode,
 			venueMunicipality: venues.municipality,
@@ -332,7 +333,7 @@ export const filmScreenings = query(z.number().int().positive(), async (id) => {
 			id: events.id,
 			startsAt: events.startsAt,
 			ctaUrl: events.ctaUrl,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueTimeZone: venues.timezone,
 			localDate: sql<string>`
 				to_char(

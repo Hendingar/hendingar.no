@@ -388,3 +388,22 @@ export function venueSlugFor(sourceSlug: string | null, venueName: string): stri
 	const place = bySourceAndName.get(key(sourceSlug, venueName));
 	return place ? slugifyVenue(`${venueName} ${place}`) : slugifyVenue(venueName);
 }
+
+/**
+ * Room names: what a house's own calendar writes instead of the building — `Storsalen`,
+ * `Litlesalen`, `Kulturhuskafeen`. Lowercased, distinct, and only those that do not already name
+ * their town (`Stord VGS konsertsal` says where it is; `Storsalen` does not).
+ *
+ * The site shows these with the municipality beside them, "Storsalen – Bømlo", because both
+ * culture houses run a cinema and a listing of films reads as one programme otherwise. Derived
+ * from the aliases above, so a room written down there is labelled without a second list.
+ */
+export const ROOM_NAMES: readonly string[] = [
+	...new Set(VENUE_ALIASES.map((alias) => alias.name.trim().toLowerCase()))
+].filter((name) => !/\b(stord|bømlo|bomlo|fitjar)\b/.test(name));
+
+/** The name to show for a venue: the room with its municipality, or the name as written. */
+export function venueLabel(name: string, municipality: string | null): string {
+	if (!municipality || !ROOM_NAMES.includes(name.trim().toLowerCase())) return name;
+	return `${name} – ${municipality}`;
+}

@@ -37,6 +37,7 @@ import {
 	weeklyListed
 } from './server/listing.ts';
 import { withStartsIn } from './starts-in.ts';
+import { venueLabelSql } from './server/venue-label.ts';
 
 /**
  * The client↔server boundary, typed end to end.
@@ -298,7 +299,7 @@ export const searchSuggestions = query(searchTermSchema, async (term) => {
 						id: events.id,
 						title: events.title,
 						startsAt: events.startsAt,
-						venueName: venues.name,
+						venueName: venueLabelSql,
 						venueTimeZone: venues.timezone
 					})
 					.from(events)
@@ -466,7 +467,7 @@ export const standingOffers = query(async () => {
 			category: events.category,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			municipality: venues.municipality,
 			posterUrl: events.posterUrl,
 			posterSrcset: events.posterSrcset,
@@ -509,7 +510,7 @@ export const weeklyActivities = query(async () => {
 			weeklyHours: events.weeklyHours,
 			ageFrom: events.ageFrom,
 			ageTo: events.ageTo,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			organizerName: organizers.name
 		})
 		.from(events)
@@ -629,7 +630,7 @@ export const listPopular = query(
 				category: events.category,
 				startsAt: events.startsAt,
 				endsAt: events.endsAt,
-				venueName: venues.name,
+				venueName: venueLabelSql,
 				venueTimeZone: venues.timezone,
 				municipality: venues.municipality,
 				posterUrl: events.posterUrl,
