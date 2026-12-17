@@ -165,6 +165,23 @@ test('hearting and un-hearting quickly leaves it un-hearted', async ({ page }) =
 	await page.goto('/hendingar');
 	const heart = tile(page, 4).locator('button.heart');
 
+	/*
+	 * Wait for the button to be live before racing it.
+	 *
+	 * This spec flaked on main (#236): eight taps, and the heart ended up ON. The local toggle is
+	 * synchronous, so `aria-pressed` is exactly the parity of the taps the button received — ending
+	 * on means one tap was lost, and the only place one can be lost is before hydration, when the
+	 * server-rendered button has no handler yet. Playwright taps at `load`, which is before
+	 * hydration (CLAUDE.md). That gap is not what this spec is about, so close it first: tap until
+	 * the button answers, then put it back, then race.
+	 */
+	await expect(async () => {
+		await heart.click();
+		await expect(heart).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+	}).toPass();
+	await heart.click();
+	await expect(heart).toHaveAttribute('aria-pressed', 'false');
+
 	for (let i = 0; i < 4; i += 1) {
 		await heart.click();
 		await heart.click();
