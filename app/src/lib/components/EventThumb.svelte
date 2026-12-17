@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { brokenBeforeHydration } from '../broken-image.ts';
 	/**
 	 * The thumbnail.
 	 *
@@ -177,6 +178,7 @@
 		height="225"
 		referrerpolicy="no-referrer"
 		onerror={() => (posterFailed = true)}
+		{@attach brokenBeforeHydration(() => (posterFailed = true))}
 	/>
 {:else if handball}
 	<HandballTile {id} match={handball} />
