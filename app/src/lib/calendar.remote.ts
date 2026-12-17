@@ -30,6 +30,7 @@ import {
 import { db } from './server/db';
 import { listed, notOver, sourceMarksFor } from './server/listing.ts';
 import { withStartsIn } from './starts-in.ts';
+import { venueLabelSql } from './server/venue-label.ts';
 
 /*
  * ---------------------------------------------------------------------------------------------
@@ -160,7 +161,7 @@ export const listEventsOnDate = query(calendarDateSchema, async (date) => {
 			category: events.category,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueTimeZone: venues.timezone,
 			municipality: venues.municipality,
 			posterUrl: events.posterUrl,
@@ -232,7 +233,7 @@ export const weekendEvents = query(weekendSchema, async (which) => {
 			category: events.category,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueTimeZone: venues.timezone,
 			municipality: venues.municipality,
 			posterUrl: events.posterUrl,
@@ -401,7 +402,7 @@ export const weekEvents = query(calendarWeekSchema, async (weekKey) => {
 			category: events.category,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueTimeZone: venues.timezone,
 			municipality: venues.municipality,
 			/*
