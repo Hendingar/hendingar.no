@@ -12,6 +12,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import SiteFooter from '../lib/components/SiteFooter.svelte';
 	import SiteMasthead from '../lib/components/SiteMasthead.svelte';
+	import FilterNotice from '../lib/components/FilterNotice.svelte';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { startAnalytics, track } from '../lib/analytics.ts';
 	import type { LayoutProps } from './$types';
@@ -90,6 +91,7 @@
 <a class="skip" href="#innhald">Gå til innhaldet</a>
 
 <SiteMasthead />
+<FilterNotice />
 
 <!-- Page chrome lives here so both routes get the same landmarks and the same footer. The landing
      page previously had no <main> at all, which put its h1 and both CTAs inside role=banner —

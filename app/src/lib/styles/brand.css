@@ -747,3 +747,23 @@ button:focus-visible {
 	block-size: 100%;
 	object-fit: cover;
 }
+
+/* --- the Jesus switch ----------------------------------------------------
+ * `data-jesus="av"` on <html> (jesus.svelte.ts, and app.html before paint) hides every event of
+ * category `kyrkjeliv` wherever it is drawn — anything carrying `data-category`. Here rather than
+ * in a component because it reaches every listing, and a scoped rule could reach only one.
+ *
+ * Three steps: the event itself; the grid cell around a tile, which would otherwise keep its gap;
+ * and a day that held nothing else, which would otherwise be a heading over an empty grid.
+ * A page that asks for church events by name (/hendingar?kategori=kyrkjeliv) marks itself with
+ * `data-jesus-ok` and is left alone — the reader asked for exactly those.
+ */
+:root[data-jesus='av']
+	body:not(:has([data-jesus-ok]))
+	:is(
+		[data-category='kyrkjeliv'],
+		li:has(> [data-category='kyrkjeliv']),
+		[data-day-group]:not(:has([data-category]:not([data-category='kyrkjeliv'])))
+	) {
+	display: none !important;
+}
