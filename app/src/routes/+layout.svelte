@@ -15,6 +15,7 @@
 	import FilterNotice from '../lib/components/FilterNotice.svelte';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { startAnalytics, track } from '../lib/analytics.ts';
+	import { countPage } from '../lib/counting.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	// Typed, not bare $props() — an untyped destructure makes `children` implicitly any, which
@@ -49,6 +50,12 @@
 	 * than the one being left.
 	 */
 	afterNavigate((navigation) => {
+		/*
+		 * Our own counter for /statistikk, on every navigation INCLUDING the first: unlike d8a,
+		 * nothing else has counted the landing page. Gated in counting.svelte.ts like the tracker
+		 * (live host, not automated) and also on the reader's own switch on /meg.
+		 */
+		countPage(location.hostname);
 		if (navigation.type === 'enter') return;
 		track('page_view', { page_location: location.href, page_title: document.title });
 	});

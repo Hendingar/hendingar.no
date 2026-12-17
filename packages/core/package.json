@@ -31,6 +31,7 @@
 		"./fixture": "./src/fixture.ts",
 		"./handball": "./src/handball.ts",
 		"./gone-upstream": "./src/gone-upstream.ts",
+		"./traffic": "./src/traffic.ts",
 		"./ingest-run": "./src/ingest-run.ts",
 		"./ingest-cli": "./src/ingest-cli.ts",
 		"./ingest-job": "./src/ingest-job.ts",

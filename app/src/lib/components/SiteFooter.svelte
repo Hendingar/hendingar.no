@@ -16,7 +16,8 @@
 			<a href="/innsendingar">Innsendingar</a> ·
 			<a href="/hendingar">Alle hendingar</a> ·
 			<a href="/send-inn">Send inn</a> ·
-			<a href="/ki">Bruk med KI</a>
+			<a href="/ki">Bruk med KI</a> ·
+			<a href="/statistikk">Statistikk</a>
 		</p>
 		<!--
 			The way in for somebody who wants to help rather than browse. An open-source project that

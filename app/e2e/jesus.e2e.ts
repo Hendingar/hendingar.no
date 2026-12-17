@@ -38,7 +38,13 @@ test('switching Jesus off hides church events everywhere, and it sticks', async 
 
 	// Back on: the event returns.
 	await page.goto('/meg');
-	await page.getByRole('switch', { name: /jesus/i }).click();
+	// Tap until it answers: right after `goto` the switch may not be hydrated yet, and a tap in
+	// that gap is lost (the same gap that flaked the hearts spec).
+	const again = page.getByRole('switch', { name: /jesus/i });
+	await expect(async () => {
+		await again.click();
+		await expect(again).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+	}).toPass();
 	await page.goto('/hendingar');
 	await expect(churchTile(page)).toBeVisible();
 });

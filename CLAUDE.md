@@ -174,6 +174,13 @@ app/src/lib/components/haugen/     the pile on `/haugen`. Pile.svelte is the DOM
 app/src/lib/haugen.remote.ts       the pile, text answers by GET, and the one `command` that may
                                    reach Jev. Cache, budget and fallback: server/pile-answer.ts
 
+app/src/lib/stats.remote.ts        everything /statistikk draws: sums over anonymous counters only
+app/src/lib/traffic.remote.ts      the page-view/visit counter. Counts in buckets, one facet per row,
+                                   never a combination and never an identifier — the argument is in
+                                   packages/core/src/traffic.ts. A new facet value is a change there
+app/src/lib/counting.svelte.ts     the browser side: gates (live host, not automated, /meg switch,
+                                   Global Privacy Control) and the one date it keeps for "returning"
+
 app/src/lib/components/hendingar/  single-use sections owned by `/hendingar`
 app/src/lib/listing-url.ts         filters ↔ URL. The page, the tokens and the suggestions all
                                    compose addresses through it, so they cannot disagree
