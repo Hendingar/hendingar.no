@@ -19,12 +19,15 @@
 <style>
 	.filter-notice {
 		display: none;
-		margin: 0;
-		padding-block: 0.6rem;
+		/* Block only: a bare `margin: 0` outranks .shell's `margin-inline: auto`, which pinned
+		   this line to the viewport's edge while the masthead and page sat centred above and
+		   below it. */
+		margin-block: 0;
+		padding-block: 0.5rem;
 		font-family: var(--font-mono);
-		font-size: 0.75rem;
+		font-size: 0.6875rem;
 		font-weight: 700;
-		letter-spacing: 0.16em;
+		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--peach-dim);
 	}

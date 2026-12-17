@@ -69,3 +69,16 @@ test('/meg is not offered to crawlers', async ({ request }) => {
 	const html = await (await request.get('/meg')).text();
 	expect(html).toMatch(/<meta name="robots" content="noindex"/);
 });
+
+test('the notice lines up with the menu bar above it', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await page.addInitScript(() => localStorage.setItem('hendingar:jesus', 'av'));
+	await page.goto('/hendingar');
+	// Where the text starts, not where the box does: the notice is a full-width .shell whose
+	// padding is the gutter, and the mark sits inside the same gutter.
+	const notice = await page
+		.getByText('Kyrkjeliv er skjult')
+		.evaluate((el) => el.getBoundingClientRect().x + parseFloat(getComputedStyle(el).paddingLeft));
+	const mark = await page.locator('.mast__mark').evaluate((el) => el.getBoundingClientRect().x);
+	expect(Math.abs(notice - mark)).toBeLessThanOrEqual(1);
+});
