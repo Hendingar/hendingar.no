@@ -1,7 +1,7 @@
 # hendingar.no — agent contract
 
 Open-source event aggregation for local communities. Read `README.md` for what this product is and
-[what it deliberately is not](README.md#what-it-does-not-do) — the non-goals are binding, not
+[what it deliberately is not](README.md#what-it-will-never-be) — the non-goals are binding, not
 aspirational.
 
 ## The one command

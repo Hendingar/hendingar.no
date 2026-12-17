@@ -1,254 +1,310 @@
-# hendingar.no
+<p align="center">
+  <a href="https://hendingar.no">
+    <img src="docs/assets/banner.jpg" alt="hendingar.no: a pile of real event posters from Sunnhordland under the site's wordmark" width="100%" />
+  </a>
+</p>
 
-**Open-source event aggregation for local communities across Europe.**
+<h3 align="center">Everything that's on in your town, in one open place.</h3>
 
-Every community has vibrant local events — pub concerts, theatre, farm tours, kulturhus
-gatherings, workshops, meetups. Finding them means trawling a dozen Facebook pages,
-Instagram accounts and scattered websites. hendingar.no aims to be the single, open place
-those events live.
+<p align="center">
+  An open-source event index for local communities. It gathers every public calendar it can find,<br />
+  reads the posters people send in, and links back to the source every time.<br />
+  <b>No ads. No accounts. No ticket fees. No lock-in.</b>
+</p>
 
-Crowdsourced, geotagged, free forever. Think Lu.ma without the payments, the ads, or the
-lock-in — community-owned infrastructure for public-good information.
+<p align="center">
+  <a href="https://hendingar.no"><img alt="Live at hendingar.no" src="https://img.shields.io/badge/live-hendingar.no-f7a98a?style=flat-square&labelColor=16223b" /></a>
+  <a href="LICENSE"><img alt="Licence: AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-f7a98a?style=flat-square&labelColor=16223b" /></a>
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-f7a98a?style=flat-square&logo=svelte&logoColor=f7a98a&labelColor=16223b" />
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-f7a98a?style=flat-square&logo=typescript&logoColor=f7a98a&labelColor=16223b" />
+  <a href="https://hendingar.no/ki"><img alt="MCP server" src="https://img.shields.io/badge/MCP-hendingar.no%2Fmcp-f7a98a?style=flat-square&labelColor=16223b" /></a>
+  <a href="CONTRIBUTING.md"><img alt="Contributions welcome" src="https://img.shields.io/badge/contributions-welcome-f7a98a?style=flat-square&labelColor=16223b" /></a>
+</p>
 
-> **Status:** early development. Not ready for production use.
-> Dev site: https://dev.hendingar.no · Started February 2026
+<p align="center">
+  <a href="https://hendingar.no"><b>Open the site</b></a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#ask-your-assistant">MCP</a> ·
+  <a href="#what-it-will-never-be">Non-goals</a> ·
+  <a href="#run-it-locally">Run it</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-## What it does
+<br />
 
-- **Aggregates local events** — one searchable, geotagged listing instead of a dozen silos
-- **Shows its work** — [`/datasamling`](https://ca-hendingar-dev.whitewave-5f5b53f5.swedencentral.azurecontainerapps.io/datasamling)
-  is a public status board: every source, how it is collected, how often, and what the last run did
-  — and, since the same page was silent about the half of the pipeline that judges, what each of
-  the six checks has actually decided, how sure it was, and what the two that call a model cost
-- **Accepts submissions from anyone** — no account required to add an event
-- **Lets anyone improve an event that is already there** — a photograph for a row that has no
-  poster, a second source, a ticket link. Gaps only: nothing already on an event is overwritten,
-  every contribution is recorded field by field, and contributors are credited beside the
-  calendars ([ADR 0014](docs/decisions/0014-event-enrichment.md))
-- **Verifies submissions with an agent pipeline** — see below
-- **Shows events on a map** — find what's happening near you
-- **Exports openly** — RSS and iCal per location, so your calendar app is a first-class client
-- **Answers your assistant** — a read-only [MCP server](https://hendingar.no/ki) at
-  `https://hendingar.no/mcp`, so Claude, ChatGPT or Cursor can answer "what's on" from the listing,
-  with links and sources ([ADR 0024](docs/decisions/0024-read-only-mcp.md))
-- **Keeps data in the EU** — GDPR by architecture, not by policy page
+## The noticeboard problem
 
-## What it does not do
+Sunnhordland is three municipalities on the west coast of Norway: Stord, Bømlo and Fitjar. Something
+is on almost every evening. There are pub concerts and church choirs, handball, film nights at the
+kulturhus, library chess clubs, hikes, flea markets, and Christmas fairs in a barn.
 
-Scope discipline is a feature. hendingar.no is deliberately **not**:
+Finding any of it meant checking a dozen Facebook pages, three council websites, the cinema, the
+sports clubs, and the poster taped to the door of the shop. Most people simply missed things.
 
-- **A ticketing or payments platform** — no checkout, no fees, no rent extraction. Link out to
-  wherever tickets actually live.
-- **A social network** — no follows, no feeds, no engagement metrics, no notifications designed
-  to pull you back in.
-- **An ad platform** — no ads and no data sales, ever. There _is_ one analytics tracker: a
-  [d8a](https://d8a.tech) collector, so we can tell whether anybody is reading this and whether it
-  sends them anywhere. It runs **cookieless** — we deny `analytics_storage` before the tracker
-  starts, so it writes nothing to your browser and cannot recognise you on a second visit. No
-  Google-owned script runs in the page, nothing follows you to another site, and there is no
-  advertising profile — but a third party does receive a page view and an IP, and saying "no
-  tracking" while that is true would be a lie.
+**hendingar.no** _(nynorsk for "events")_ is the one place they all end up. Today it holds
+**575 upcoming events from 46 sources**, refreshed every night. Anyone can add an event without an
+account, and every listing links back to whoever published it first.
 
-  Six events, and this is the whole list (`app/src/lib/analytics.ts`):
+<p align="center">
+  <img src="docs/assets/front.jpg" alt="The front page: KVA SKJER I SUNNHORDLAND, with shortcuts for today, tomorrow and the weekend, and a search box over 575 events" width="100%" />
+</p>
 
-  | Event             | What it carries                                                      |
-  | ----------------- | -------------------------------------------------------------------- |
-  | `page_view`       | the page's URL and title                                             |
-  | `view_event`      | event id, category, source, how many days ahead                      |
-  | `select_content`  | event id, category, which listing it was opened from                 |
-  | `click`           | the **host** a link went to, and whether it was a ticket or a source |
-  | `add_to_calendar` | event id                                                             |
-  | `submit_result`   | how it was sent in, and which of the five outcomes                   |
+## What you can do with it
 
-  Every parameter is a fact about the _event_, never about the reader. No search terms, no filter
-  choices, no scroll depth, no time on page, nothing joinable back to a person. Those are the
-  engagement metrics named two bullets up, and a non-goal is only worth having if it holds when it
-  is inconvenient.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>See what's on, four ways</h3>
+      <p>
+        A full list grouped by day. This weekend and next. A calendar with month, week and day views.
+        <i>Poppis</i>, which ranks by what people actually opened and hearted. Every event has its own
+        page, an <code>.ics</code> file for your calendar, and a share card with its poster.
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/kalender.jpg" alt="The calendar page, with a bar chart of how many events are on in each week ahead" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/send-inn.jpg" alt="The submit page: VEIT DU OM NOKO SOM SKJER? Take a picture of the poster and we fill in the form for you" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>Send one in with a photo</h3>
+      <p>
+        Take a picture of a poster on a noticeboard, a screenshot of a Facebook event, or an advert
+        in the paper. We read the event out of it and hand you a filled-in form to check. No account,
+        and the image is shrunk in your browser, stripped of location data, read once and never
+        stored. The plain form works without JavaScript.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Ask the pile</h3>
+      <p>
+        <a href="https://hendingar.no/haugen"><i>Haugen</i></a> drops the next few weeks onto the
+        screen as a heap of posters. Type what you feel like doing ("noko for ungdom", "ting å gjere
+        ute") and the pile answers.
+      </p>
+      <h3>Make it yours</h3>
+      <p>
+        Heart events to keep them, and set filters such as switching off church events. It all lives
+        in your browser, and no account exists to put it in.
+      </p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/phones.jpg" alt="Three phone screenshots: the front page, an event page with its poster, and the Haugen poster pile" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/datasamling.jpg" alt="The sources page: KJELDER, listing 46 calendars, when each was last collected, and which ones need attention" />
+    </td>
+    <td width="50%" valign="top">
+      <h3>See exactly where it came from</h3>
+      <p>
+        <a href="https://hendingar.no/datasamling"><i>Kjelder</i></a> is a public status board for
+        every calendar we read: how it's collected, how often, how many events it gave, and what
+        went wrong last night. If a source goes quiet, you can see it. We're an index, not a
+        replacement.
+      </p>
+    </td>
+  </tr>
+</table>
 
-  **Automated browsers are not counted, and are not blocked either.** A month of the dashboard,
-  filtered to the United States, was 501 page views of headless Chrome out of cloud datacentres,
-  in sessions exactly an hour long. The site still serves every one of those requests — an event
-  index that turns crawlers away has failed at its job — but reporting them makes the numbers
-  answer a different question from the one they are for. The filter is client-side and honest
-  about its limits (`isAutomatedBrowser`): a scraper that patches `navigator.webdriver` still gets
-  counted, and nothing running in the page can do anything about that.
+## How it works
 
-- **A walled garden** — accounts stay optional, and everything is exportable. Leaving is easy
-  by design.
+```mermaid
+flowchart LR
+  subgraph Sources["46 public calendars"]
+    A[Councils & libraries]
+    B[Kulturhus & cinema]
+    C[Clubs & churches]
+    D[Ticket sites]
+  end
+  P["📷 A reader's poster<br/>or the form"]
 
-## Agentic verification
+  Sources -->|every night, 05:00| I["25 deterministic importers<br/>fetch → parse → validate → upsert"]
+  P --> V["Verifier<br/>4 rule checks + 2 model checks"]
+  I --> DB[(PostgreSQL)]
+  V -->|approved or filled a gap| DB
+  V -.->|"declined: here's why, fix and resend"| P
+  DB --> W["hendingar.no"]
+  DB --> M["MCP server /mcp"]
+  DB --> C2[".ics per event"]
+```
 
-Open submission invites spam, duplicates and junk. Rather than gate contributions behind accounts,
-every incoming event runs through six checks before it goes live. Four are **rules** — code with
-the same answer every time. Two ask a **language model**, because they need judgement:
+**Importers are boring on purpose.** Each source has a small TypeScript package under
+[`importers/`](importers/) that fetches, parses with a strict schema, and upserts. No language model
+touches the import path, so a run can be replayed and tested against committed fixtures. When a
+source deletes an event, the next run takes it off the site too.
+
+**Submissions are checked by six questions, not by a moderator.** There's no review queue and nobody
+sitting in it. Four checks are plain rules, and two need judgement and ask a model:
 
 | Check          | How              | What it asks                                                  |
 | -------------- | ---------------- | ------------------------------------------------------------- |
-| Plausibility   | model            | Is this a real event, or spam / a test / an ad?               |
-| Duplicate      | rule + shortlist | Does it already exist, across venue, time and title variants? |
+| Plausibility   | model            | Is this a real event, or spam, a test or an ad?               |
+| Duplicate      | rule + shortlist | Do we already have it, across venue, time and title variants? |
 | Normalisation  | rule             | Are time, place and required fields present and well-formed?  |
 | Coverage       | rule             | Is it in a municipality we publish?                           |
 | Categorisation | model            | Does the category match the content?                          |
 | Corroboration  | rule             | Can it be confirmed against a cited source?                   |
 
-**Coverage is the newest, and it exists because we got it wrong.** A concert in Grieghallen, Bergen
-was submitted, passed every check — correctly; it is a real, well-formed, correctly categorised
-concert — and went live on a calendar for Sunnhordland, because not one of the five questions was
-"where is this". It has three answers rather than two: a covered place publishes, a different
-municipality is refused, and _nothing stated_ is a question sent back to the sender rather than a
-refusal, because most people leave the kommune box empty and their events are local anyway. See
+A confident pass publishes at once. Anything else goes back to the sender, in Nynorsk, saying which
+check stopped it and why, so they can fix it at `/kø` and send it again. **A duplicate isn't a
+rejection:** if you send in an event we already have, your poster, ticket link or description fills
+whatever that listing was missing, and you're credited on it.
+
+<details>
+<summary><b>More on verification</b>: the Bergen concert, deletion, and keys</summary>
+
+<br />
+
+**Coverage is the newest check, and it exists because we got it wrong.** A concert in Grieghallen,
+Bergen, passed every check. That was correct: it was a real, well-formed, correctly categorised
+concert. It then went live on a calendar for Sunnhordland, because none of the questions was "where
+is this?" Coverage has three answers. A covered place publishes, another municipality is refused,
+and _no place stated_ goes back to the sender as a question. See
 [ADR 0015](docs/decisions/0015-coverage-area.md).
 
-A unanimous confident pass publishes immediately. Everything else is decided the same moment, with
-one of five outcomes — `approved`, `duplicate`, `shady`, `declined` or `contributed` — because there
-is no queue and nobody in it. The person who sent it in is the one who can fix it: they see which
-check stopped it and why, and can correct it in `/kø` and send it again. A submission nobody comes
-back to is deleted after 48 hours, and revising it starts that clock over.
+**Nothing is deleted on a model's say-so while it can still be corrected.** A rejected submission is
+stored as rejected, so a wrong call can be undone and repeat spam has something to match against. A
+submission nobody comes back to is deleted after 48 hours. See
+[ADR 0012](docs/decisions/0012-no-review-queue.md).
 
-**A duplicate is an invitation, not a refusal.** The events we already hold are mostly imported, and
-imported rows are thin — no poster, one citation, a deliberately vague category, because copying
-what a calendar publishes is honest and guessing at what it does not is not. So when a submission
-turns out to be about an event we have, the sender is offered the useful answer instead of the
-door: their poster, source link, ticket link, end time or description fills whatever that row is
-missing, they are credited on it, and no second listing appears. Only gaps are filled — a field
-that holds something keeps it — which is what makes it safe to let an anonymous browser write to a
-live page at all. See [ADR 0014](docs/decisions/0014-event-enrichment.md).
+**Reading a poster is transcription, not writing.** So it runs at temperature 0 with a fixed seed and
+a strict JSON schema: two people photographing the same poster should get the same suggestion.
 
-Nothing is deleted on a model's say-so _while it can still be corrected_: a rejected submission is
-stored as rejected, so a wrong call is recoverable and repeat spam has something to match against.
-See [ADR 0012](docs/decisions/0012-no-review-queue.md).
+**No API keys for models.** The verifier is the only service that calls a model. It runs on a managed
+identity against an account with key authentication disabled
+([ADR 0008](docs/decisions/0008-verification-service.md)). The one exception is TypeSafe's Jev,
+which ranks Haugen and has no keyless option. Its key lives on that one service, and without it the
+page falls back to plain text matching ([ADR 0022](docs/decisions/0022-haugen-jev.md)).
 
-Every check's verdict, confidence and reasoning is stored and shown to the submitter, in Nynorsk.
-The reasoning is the product, not a debug log.
+</details>
 
-**Two ways to submit.** Upload an image — a poster on a noticeboard, a screenshot of a Facebook
-event, an advert in the paper — and we read the event out of it and hand you a filled-in
-suggestion. You review and correct it before anything is sent, and the image is downscaled in your
-browser, stripped of location data, read once and never stored. Or fill the form in yourself; it
-works without JavaScript.
+## Ask your assistant
 
-Extraction is transcription, not writing, so it is pinned as close to deterministic as the API
-allows: temperature 0, a fixed seed, and a strict JSON schema. Two people photographing the same
-poster should get the same suggestion.
+hendingar.no is also a read-only [MCP](https://modelcontextprotocol.io) server. Connect it to
+Claude, ChatGPT or Cursor and ask _"what's on in Stord this weekend?"_. The answer comes from the
+listing, with links and sources, instead of being guessed.
 
-**One API key, and it is optional.** The service that calls models runs on its own managed
-identity against an account with key authentication disabled — see
-[ADR 0008](docs/decisions/0008-verification-service.md). The exception is TypeSafe's Jev, which
-ranks `/haugen` and offers no keyless auth: its key is a secret on that one internal service and
-nowhere else, and without it the page falls back to matching text. See
-[ADR 0022](docs/decisions/0022-haugen-jev.md).
+```bash
+claude mcp add --transport http hendingar https://hendingar.no/mcp
+```
 
-## Status
+<p align="center">
+  <img src="docs/assets/ki.jpg" alt="The 'Spør assistenten din' page with the MCP address and setup steps for Claude, ChatGPT and Claude Code" width="80%" />
+</p>
 
-| Phase               |            |                                                                                           |
-| ------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| **1 — Hello World** | ✅ Done    | SvelteKit + TypeScript, serverless on Scaleway, PostgreSQL, Woodpecker CI/CD              |
-| **2 — MVP**         | 🚧 Now     | Submission form, listing + map view, search & filtering, categories, agentic verification |
-| **3 — Community**   | ⏳ Planned | Optional accounts, moderation tooling, RSS/iCal, notifications                            |
+Setup for every client is at [hendingar.no/ki](https://hendingar.no/ki). The tool names are a public
+API, and a contract test pins them ([ADR 0024](docs/decisions/0024-read-only-mcp.md)).
 
-Coverage today: **Stord, Bømlo and Fitjar** — the three municipalities in
-`packages/core/src/coverage.ts`, which is what the coverage check enforces and the only thing that
-decides where a submission can be. Bergen and Haugalandet were once written here as pilot regions
-and were never covered by a source or a check; saying so cost a real submitter their event. Outward
-from Sunnhordland, then across the EU — one municipality at a time, each added to that list.
+## What it will never be
 
-### Under consideration
+Scope discipline is a feature. These are binding, not aspirational:
 
-Two areas we may build, on one condition — never as a commercial offering:
+- **Not a ticket shop.** No checkout and no fees. We link to wherever tickets are actually sold.
+- **Not a social network.** No follows, no feeds, and no notifications designed to pull you back.
+- **Not an ad platform.** No ads and no data sales, ever. No pay-to-rank and no sponsored placement.
+  If a feature only makes sense with a price attached, it doesn't belong here.
+- **Not a walled garden.** Accounts stay optional, everything is exportable, and leaving is easy by
+  design.
 
-- **Organiser tooling** — attendee lists, check-in, capacity and seating. Useful to the volunteer
-  running a village concert; only worth building if it stays free for everyone.
-- **Event visibility** — curation, editorial picks, highlighting what a community cares about.
+<details>
+<summary><b>The one tracker we do run</b>, and exactly what it sees</summary>
 
-The line is not _whether_ these exist but _how they are obtained_: earned or given, never bought.
-No pay-to-rank, no sponsored placement, no paid tier that unlocks them. If a feature only makes
-sense with a price attached, it doesn't belong here.
+<br />
 
-## Tech stack
+There is one analytics collector, [d8a](https://d8a.tech), so we can tell whether anybody reads this
+and whether it sends them anywhere. It runs **cookieless**: storage is denied before the tracker
+starts, so it writes nothing to your browser and can't recognise a second visit. No Google-owned
+script runs in the page. But a third party does receive a page view and an IP address, and saying
+"no tracking" while that's true would be a lie.
 
-**App:** SvelteKit (TypeScript, strict) · remote functions for all client↔server calls · UnoCSS ·
-open-source mapping (MapLibre-class, still undecided)
-**Data:** PostgreSQL + PostGIS · Drizzle for schema, types and migrations · Zod validation shared
-between the app and the importers
-**Infra:** Azure Container Apps (scales to zero) · Azure Database for PostgreSQL Flexible Server ·
-Azure Container Registry · Bicep · GitHub Actions with OIDC — no stored cloud credentials
+These six events are the whole list (`app/src/lib/analytics.ts`):
 
-Chosen for cost, independence and — unusually — for how quickly the codebase can tell you that
-you're wrong, since much of this is built with coding agents. One command (`pnpm verify`) is the
-whole truth; types cross every boundary; each fact has exactly one source. The reasoning behind each
-choice is in [`docs/decisions/`](docs/decisions/).
+| Event             | What it carries                                                      |
+| ----------------- | -------------------------------------------------------------------- |
+| `page_view`       | the page's URL and title                                             |
+| `view_event`      | event id, category, source, how many days ahead                      |
+| `select_content`  | event id, category, which listing it was opened from                 |
+| `click`           | the **host** a link went to, and whether it was a ticket or a source |
+| `add_to_calendar` | event id                                                             |
+| `submit_result`   | how it was sent in, and which of the five outcomes                   |
 
-Infrastructure for development is sponsored by **Nordlo**.
+Every parameter describes the _event_, never the reader. No search terms, no filter choices, no
+scroll depth, no time on page. Automated browsers aren't counted, and they aren't blocked either: an
+event index that turns crawlers away has failed at its job.
 
-## Development
+</details>
 
-Requires Node.js 22+, pnpm 11+, and Apple's [`container`](https://github.com/apple/container)
-(`brew install container`) for the local database — no Docker.
+## Built with
+
+|                |                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| **App**        | SvelteKit (`3.0.0-next`) and Svelte 5, TypeScript strict, remote functions for every client↔server call |
+| **Data**       | PostgreSQL, Drizzle for schema and migrations, Zod schemas shared by the app and every importer         |
+| **Verifier**   | Python, FastAPI and Microsoft Agent Framework: the only place a model runs                              |
+| **Infra**      | Azure Container Apps (EU), Postgres Flexible Server, Bicep, GitHub Actions with OIDC                    |
+| **Discipline** | `pnpm verify` is the whole truth: typecheck, lint, test. Every decision is an [ADR](docs/decisions/)    |
+
+Much of this codebase is written with coding agents, so the stack was chosen partly for how quickly
+it tells you you're wrong. Types cross every boundary, and each fact has exactly one source.
+[`CLAUDE.md`](CLAUDE.md) is the working contract for humans and agents alike.
+
+## Run it locally
+
+Needs Node 22+, pnpm 11.20 and, for the local database, Apple's
+[`container`](https://github.com/apple/container) CLI.
 
 ```bash
 git clone https://github.com/Hendingar/hendingar.no
 cd hendingar.no
 pnpm install
 
-pnpm db:up          # starts Postgres+PostGIS, and creates .env on first run
-pnpm db:migrate
-pnpm db:seed        # a couple of events to look at
-
-pnpm dev            # http://localhost:5173
-pnpm verify         # typecheck, lint, test — run this before opening a PR
+pnpm db:up && pnpm db:migrate && pnpm db:seed   # sixteen representative events
+pnpm dev                                        # http://localhost:5173
+pnpm verify                                     # run before every PR
 ```
 
-Postgres listens on **5433**, not 5432, because 5432 is so often already taken and the collision
-shows up as a baffling authentication error against someone else's database.
-
-Useful: `pnpm db:psql`, `pnpm db:logs`, `pnpm db:reset` (wipes and re-migrates; refuses to run
-against anything that isn't localhost).
-
-### More than one checkout at a time
-
-The container, the volume and the ports above are global to your machine, so a second worktree
-running `pnpm db:reset` wipes the first one's database and a second `pnpm dev` cannot have :5173.
-`./.superset/setup.sh` gives a worktree its own database container and its own ports, writes them
-into that worktree's `.env`, and takes about twenty seconds; `./.superset/teardown.sh` removes
-them again. `pnpm db:ls` shows every local database and which worktree claims it, and
-`pnpm db:reap` removes the ones nothing claims any more. [Superset](https://superset.sh) runs both automatically when you create and delete a
-workspace, but neither script needs it — they are plain shell.
-
-Architectural decisions are recorded in [`docs/decisions/`](docs/decisions/) — worth a skim before
-proposing a change to the stack. `CLAUDE.md` is the working contract for both humans and agents.
+Want a realistic listing? `pnpm ingest` fetches every source, and maintainers with Azure access can
+`pnpm db:pull` a copy of the deployed database in under a minute. Several checkouts at once? Run
+`./.superset/setup.sh` in each, and every worktree gets its own database and ports.
 
 ## Contributing
 
-This is a community project and contributions are welcome — code, docs, design, bug reports,
-or event data for your own region.
+This is a community project, and you don't need permission to start.
 
-Priority areas for Phase 2: submission form and validation, map view with clustering, search
-and filter UI, event detail pages, and the moderation queue.
+- **Know a local calendar we don't read?** That's the most useful thing you can give us.
+  [Propose a source](https://github.com/Hendingar/hendingar.no/issues/new?template=event-source.yml),
+  after a look at [docs/event-sources.md](docs/event-sources.md).
+- **Found something broken?** [Report a bug](https://github.com/Hendingar/hendingar.no/issues/new?template=bug-report.yml).
+- **Want to write code?** Read [CONTRIBUTING.md](CONTRIBUTING.md). Small PRs, one concern each.
+- **Want it for your region?** Coverage grows one municipality at a time. Open an issue and tell us
+  where.
 
-Start here: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+## Why it's built this way
 
-Know a local calendar we should be importing from? That's the single most useful thing you can
-contribute — see **[docs/event-sources.md](docs/event-sources.md)** and open a
-[source request](https://github.com/Hendingar/hendingar.no/issues/new?template=event-source.yml).
+**Why open source?** Local event information is public-good infrastructure. It shouldn't belong to a
+platform that optimises for engagement over community.<br />
+**Why EU-hosted?** Your data should sit under strong privacy law, not a transfer agreement.<br />
+**Why no payments?** Events bring people together. That shouldn't be a toll booth.<br />
+**Why crowdsourced?** Local communities know their events best. We build the platform, and you bring
+the knowledge.
 
-## Why these choices
+## Licence
 
-**Why open source?** Local event information is public-good infrastructure. It shouldn't be
-controlled by for-profit platforms that optimise for engagement over community value.
+[GNU AGPL-3.0](LICENSE). If you run a modified hendingar.no as a service, you publish your changes,
+so the platform stays community-owned by construction.
 
-**Why EU-hosted?** Your data should sit under strong privacy law, not a transfer agreement.
+<br />
 
-**Why no payments?** Events bring people together. That shouldn't be a toll booth.
-
-**Why crowdsourced?** Local communities know their events best. We build the platform; you
-bring the knowledge.
-
-## License
-
-[GNU AGPL-3.0](LICENSE). Copyleft that reaches across the network: run a modified
-hendingar.no as a service and you must publish your changes. The platform stays
-community-owned by construction.
-
----
-
-_hendingar_ = "events" in Norwegian — nynorsk, to be precise. 🇳🇴
+<p align="center">
+  <sub>
+    Made in Sunnhordland 🇳🇴 · Development infrastructure sponsored by <b>Nordlo</b><br />
+    <i>hendingar</i> = "events" in nynorsk
+  </sub>
+</p>
