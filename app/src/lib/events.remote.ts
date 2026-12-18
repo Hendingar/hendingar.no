@@ -55,8 +55,8 @@ import { areaBySlug } from '@hendingar/core/area';
  */
 
 export const listEvents = query(
-	eventQuerySchema,
-	async ({ from, to, category, source, municipality, area, q, venue, limit, offset }) => {
+	eventQuerySchema.extend({ pils: z.boolean().optional() }),
+	async ({ from, to, category, source, municipality, area, q, venue, pils, limit, offset }) => {
 		const since = from ? new Date(from) : new Date();
 		// Its own instant, not `since`: a caller can ask for a window starting next month, and
 		// "starts in" is always measured from now rather than from the edge of the window.
@@ -84,6 +84,7 @@ export const listEvents = query(
 					// visible. Filtering on startsAt alone hid a three-hour concert for its whole
 					// duration, and a weekend festival for the entire weekend.
 					notOver(since),
+					pils ? pilsFilter() : undefined,
 					to ? lte(events.startsAt, new Date(to)) : undefined,
 					category ? eq(events.category, category) : undefined,
 					/*
@@ -114,7 +115,7 @@ export const listEvents = query(
 			)
 			// Ordered by the same effective instant the grouping uses, so day groups stay contiguous.
 			.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
-			.limit(limit)
+			.limit(pils ? Math.min(limit, Math.max(0, 60 - offset)) : limit)
 			.offset(offset);
 
 		return withStartsIn(rows, now);
@@ -556,22 +557,6 @@ export const listUpcoming = query(z.number().int().min(1).max(60).default(24), a
 		// Order by the same effective instant the grouping uses, so groups stay contiguous.
 		.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
 		.limit(limit);
-
-	return withStartsIn(rows, now);
-});
-
-export const listPils = query(async () => {
-	const now = new Date();
-
-	const rows = await db()
-		.select(tileColumns)
-		.from(events)
-		.leftJoin(venues, eq(events.venueId, venues.id))
-		.leftJoin(sources, eq(events.sourceId, sources.id))
-		.where(and(listed, notOver(now), pilsFilter()))
-		// Order by the same effective instant the grouping uses, so groups stay contiguous.
-		.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
-		.limit(60);
 
 	return withStartsIn(rows, now);
 });
