@@ -165,7 +165,7 @@ Anything that isn't a source proposal — app behaviour, API shape, importer arc
 infrastructure — goes through
 [the feature request template](https://github.com/Hendingar/hendingar.no/issues/new?template=feature-request.yml).
 
-Read the README's [What it does not do](https://github.com/Hendingar/hendingar.no#what-it-does-not-do)
+Read the README's [What it will never be](https://github.com/Hendingar/hendingar.no#what-it-will-never-be)
 before you write it. Ticketing, payments, ads, social feeds and pay-to-rank are permanent
 non-goals; those proposals get closed no matter how good the argument, because the value of a
 non-goal is that it holds.

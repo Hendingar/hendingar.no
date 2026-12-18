@@ -15,7 +15,7 @@ const PARTS = ['.mast__mark', '.mast__rank--views', '.mast__rank--meta', '.mast_
 /**
  * Rank two at its widest, which is the only size worth testing the row against.
  *
- * "Hjarta" appears once this browser has hearted something, and that is per-context state in
+ * The heart count on the "Meg" icon appears once this browser has hearted something, and that is per-context state in
  * localStorage — so writing it is hermetic in a way the heart *count* is not (see hearts.e2e.ts).
  * Without it rank two is two items and the row has slack it does not have in real use: the `vw`
  * bug this file exists for passed every assertion until this helper was added.
@@ -52,7 +52,7 @@ for (const width of [1360, 1440, 1920, 2560]) {
 		await page.setViewportSize({ width, height: 900 });
 		await seedPersonal(page);
 		await page.goto('/');
-		await expect(page.locator('nav a[href="/hjarta"]')).toBeVisible();
+		await expect(page.locator('nav a[href="/meg"] .mast__count')).toBeVisible();
 
 		const [mark, views, meta, cta] = await centres(page);
 		expect(Math.abs(views - mark), 'rank one sits on the wordmark’s line').toBeLessThanOrEqual(1);
