@@ -15,7 +15,10 @@
 	 * Everywhere else in this codebase, a `.loading` flag would be the wrong tool (see CLAUDE.md).
 	 * Here the wait is real and unavoidable rather than an artefact of SSR, so it is stated plainly.
 	 */
-	let { dayHeadingLevel = 2 }: { dayHeadingLevel?: 2 | 3 } = $props();
+	let {
+		dayHeadingLevel = 2,
+		showBrowseLink = true
+	}: { showBrowseLink?: boolean; dayHeadingLevel?: 2 | 3 } = $props();
 
 	let ids = $state<number[]>([]);
 	let loaded = $state(false);
@@ -61,7 +64,7 @@
 		<p class="hearts__note">
 			Du har ikkje hjarta noko enno. Trykk hjartet på ei hending, så hamnar ho her.
 		</p>
-		<p><a class="btn btn--solid" href="/hendingar">Sjå hendingar</a></p>
+		{#if showBrowseLink}<p><a class="btn btn--solid" href="/hendingar">Sjå hendingar</a></p>{/if}
 	{:else}
 		<p class="hearts__note">
 			{ids.length}
