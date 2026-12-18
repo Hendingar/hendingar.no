@@ -68,6 +68,7 @@ const EVENT_TYPE: Record<CategorySlug, string> = {
 	teater: 'TheaterEvent',
 	utstilling: 'ExhibitionEvent',
 	sport: 'SportsEvent',
+	friluftsliv: 'Event',
 	mote: 'Event',
 	kyrkjeliv: 'Event',
 	festival: 'Festival',
@@ -80,6 +81,8 @@ const EVENT_TYPE: Record<CategorySlug, string> = {
 	marknad: 'Event',
 	konferanse: 'BusinessEvent',
 	kurs: 'EducationEvent',
+	hobby: 'Event',
+	sosialt: 'SocialEvent',
 	anna: 'Event'
 };
 

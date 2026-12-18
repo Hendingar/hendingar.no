@@ -155,8 +155,11 @@ const CATEGORY_RULES: ReadonlyArray<{ stems: readonly string[]; category: Catego
 	{ stems: ['dans', 'dance'], category: 'dans' },
 	{ stems: ['utstilling', 'exhibition'], category: 'utstilling' },
 	{ stems: ['litteratur', 'literature'], category: 'litteratur' },
+	{ stems: ['friluftsliv', 'vandring', 'fjelltur', 'fottur'], category: 'friluftsliv' },
 	{ stems: ['idrett', 'sport'], category: 'sport' },
 	{ stems: ['gudsteneste', 'gudstjeneste', 'kyrkje', 'kirke'], category: 'kyrkjeliv' },
+	{ stems: ['hobby', 'husflid', 'handverk', 'håndverk', 'sjakk'], category: 'hobby' },
+	{ stems: ['sosialt', 'quiz', 'dugnad'], category: 'sosialt' },
 	{ stems: ['møte', 'meeting'], category: 'mote' }
 ];
 

@@ -38,7 +38,7 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	utstilling: 'utstilling',
 	kunst: 'utstilling',
 	idrett: 'sport',
-	'fysisk aktivitet/friluftsliv': 'sport',
+	'fysisk aktivitet/friluftsliv': 'friluftsliv',
 	'stemne/cup/turnering': 'sport',
 	konkurranse: 'sport',
 	'mat & drikke': 'mat-og-drikke',
@@ -51,17 +51,23 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	'samfunn & politikk': 'mote',
 	foredrag: 'mote',
 	festival: 'festival',
-	feiring: 'festival',
+	feiring: 'sosialt',
+	sosialt: 'sosialt',
+	'for alle/open dag': 'sosialt',
+	'handtverk & hobby': 'hobby',
 	/*
 	 * The activity vocabulary. Same platform, a second set of names: an `activity` is tagged
-	 * "Tru og livssyn" where an `arrangement` is tagged "Livssyn". "Fritid og sosialt", "Hobby",
-	 * "Kunst og handtverk", "Spill" and "Digitalt" are left to fall through — a knitting circle is
-	 * not an exhibition, and `anna` is more honest than the nearest wrong slug.
+	 * "Tru og livssyn" where an `arrangement` is tagged "Livssyn".
 	 */
 	'tru og livssyn': 'kyrkjeliv',
 	drama: 'teater',
-	friluftsliv: 'sport',
-	'samfunn og politikk': 'mote'
+	friluftsliv: 'friluftsliv',
+	'samfunn og politikk': 'mote',
+	'fritid og sosialt': 'sosialt',
+	hobby: 'hobby',
+	'kunst og handtverk': 'hobby',
+	spill: 'hobby',
+	digitalt: 'hobby'
 };
 
 export function mapCategory(

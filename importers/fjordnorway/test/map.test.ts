@@ -153,6 +153,8 @@ describe('mapCategory', () => {
 		expect(mapCategory('musikk')).toBe('musikk');
 		expect(mapCategory('lokalmat')).toBe('mat-og-drikke');
 		expect(mapCategory('festivaler')).toBe('festival');
+		expect(mapCategory('fjellturer-og-vandring')).toBe('friluftsliv');
+		expect(mapCategory('batturer-og-fjordcruise')).toBe('friluftsliv');
 	});
 
 	it('falls back to anna for a tourism category that is not an event kind', () => {

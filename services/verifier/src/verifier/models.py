@@ -27,6 +27,7 @@ CategorySlug = Literal[
     "teater",
     "utstilling",
     "sport",
+    "friluftsliv",
     "mote",
     "kyrkjeliv",
     "festival",
@@ -39,6 +40,8 @@ CategorySlug = Literal[
     "marknad",
     "konferanse",
     "kurs",
+    "hobby",
+    "sosialt",
     "anna",
 ]
 

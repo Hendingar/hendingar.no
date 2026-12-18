@@ -46,11 +46,8 @@ export function isFailure(v: MappedEvent | MapFailure): v is MapFailure {
  *   - `SEMINAR` → `konferanse` rather than `mote`. Our `mote`/"Møte" is an organisation's own
  *     meeting — an annual general meeting, a club night. A seminar is a programme of talks you
  *     attend, which is the small end of `konferanse`.
- *   - `GATHERING` → `anna`. Hoopla labels it "Gathering/Party", which is two different events
- *     with two different answers in our taxonomy and no way to tell which from the field alone.
- *     Guessing `dans` or `mat-og-drikke` would invent a fact the source did not state, which is
- *     the reasoning `importers/mec` and `importers/luma` both record. `anna` is legitimate rather
- *     than a gap — the verifier's BLOCKING_CHECKS treat it as an answer.
+ *   - `GATHERING` → `sosialt`. Hoopla labels it "Gathering/Party", which matches our `sosialt`
+ *     category without guessing whether there is dancing or a meal.
  *
  * `SHOW` maps to `show` and not `teater`, even though every event in the committed fixture is
  * improvised theatre and says so in its title. Hoopla has no theatre category, so `teater` is
@@ -67,7 +64,7 @@ const CATEGORIES: Record<string, CategorySlug> = {
 	SHOW: 'show',
 	SPORTS: 'sport',
 	EXHIBITION: 'utstilling',
-	GATHERING: 'anna',
+	GATHERING: 'sosialt',
 	OTHER: 'anna'
 };
 

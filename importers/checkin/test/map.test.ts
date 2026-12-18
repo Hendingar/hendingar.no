@@ -131,6 +131,9 @@ describe('mapCategory', () => {
 		// Every Kulleseidkanalen concert carries BOTH — taking the first would file them all as
 		// generic, which is the bug this ordering exists to avoid.
 		expect(mapCategory(['Kulturarrangement', 'konsert'])).toBe('musikk');
+		expect(mapCategory(['quiz'])).toBe('sosialt');
+		expect(mapCategory(['husflid'])).toBe('hobby');
+		expect(mapCategory(['friluftsliv'])).toBe('friluftsliv');
 	});
 
 	it('falls back to anna when only a generic topic is present', () => {

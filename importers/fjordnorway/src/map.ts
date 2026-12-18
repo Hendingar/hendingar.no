@@ -35,15 +35,15 @@ const CATEGORY_BY_SLUG: Record<string, CategorySlug> = {
 	sport: 'sport',
 	ski: 'sport',
 	sykling: 'sport',
-	'fjellturer-og-vandring': 'sport',
-	'vannsport-og-padling': 'sport',
-	'klatring-juving-og-zipline': 'sport',
-	fiske: 'sport',
-	'ridning-og-hundekjoring': 'sport',
+	'fjellturer-og-vandring': 'friluftsliv',
+	'vannsport-og-padling': 'friluftsliv',
+	'klatring-juving-og-zipline': 'friluftsliv',
+	fiske: 'friluftsliv',
+	'ridning-og-hundekjoring': 'friluftsliv',
 	yoga: 'kurs',
-	'by-sightseeing': 'anna',
-	bussturer: 'anna',
-	'batturer-og-fjordcruise': 'anna'
+	'by-sightseeing': 'friluftsliv',
+	bussturer: 'friluftsliv',
+	'batturer-og-fjordcruise': 'friluftsliv'
 };
 
 export function mapCategory(subCategorySlug: string | null): CategorySlug {

@@ -111,12 +111,13 @@ describe('mapCategory', () => {
 		}
 	});
 
-	it('maps a guided walk to sport, as the Fjord Norway importer already does', () => {
-		expect(mapCategory('Fellestur', '')).toBe('sport');
+	it('maps a guided walk to friluftsliv and a dugnad to sosialt', () => {
+		expect(mapCategory('Fellestur', '')).toBe('friluftsliv');
+		expect(mapCategory('Dugnad', '')).toBe('sosialt');
 	});
 
 	it('lets a subtype override a vaguer main type', () => {
-		expect(mapCategory('Arrangement', ', Fottur')).toBe('sport');
+		expect(mapCategory('Arrangement', ', Fottur')).toBe('friluftsliv');
 		expect(mapCategory('Arrangement', 'Medlemsmøte')).toBe('mote');
 	});
 
