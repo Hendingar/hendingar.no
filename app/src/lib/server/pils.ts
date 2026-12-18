@@ -24,6 +24,11 @@ export function pilsFilter() {
 		sql`coalesce(${sources.slug}, '') not in ('bomlo-kino', 'stord-kino', 'fitjar-kino')`,
 		sql`${local}::time >= time '18:00'`,
 		sql`${program} !~ ${noService}`,
-		or(eq(events.ageFrom, 18), sql`${program} ~ ${adult}`, sql`${program} ~ ${service}`, ...licensed)
+		or(
+			eq(events.ageFrom, 18),
+			sql`${program} ~ ${adult}`,
+			sql`${program} ~ ${service}`,
+			...licensed
+		)
 	);
 }
