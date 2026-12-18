@@ -69,12 +69,9 @@
 	}
 
 	/*
-	 * "Hjarta" appears only once this browser has hearted something.
-	 *
-	 * A permanent empty item would be a promise of a feature the reader has not used, on every page,
-	 * forever. It is also client-only by nature: what is hearted lives in localStorage, so the
-	 * server cannot know and the item is simply absent from the HTML a crawler sees. That is the
-	 * right answer — it is nobody's content but this reader's.
+	 * The heart count on the "Meg" icon is client-only by nature: what is hearted lives in
+	 * localStorage, so the server cannot know and the count is simply absent from the HTML a crawler
+	 * sees. That is the right answer — it is nobody's content but this reader's.
 	 */
 	$effect(() => loadHearts());
 	const hearted = $derived(heartedCount());
@@ -100,15 +97,22 @@
 	});
 
 	/*
-	 * The two personal items join rank two rather than getting a rank of their own: they ask a
+	 * The personal items join rank two rather than getting a rank of their own: they ask a
 	 * third kind of question ("what did *I* do here"), but there are at most two of them and they
 	 * are usually absent, so a rank that is empty on most visits would be a rank in name only.
 	 */
 	const secondRank: NavItem[] = $derived([
 		...meta,
-		...(waiting > 0 ? [{ href: '/ko', label: 'Kø', count: waiting }] : []),
-		...(hearted > 0 ? [{ href: '/hjarta', label: 'Hjarta', count: hearted }] : [])
+		...(waiting > 0 ? [{ href: '/ko', label: 'Kø', count: waiting }] : [])
 	]);
+
+	/*
+	 * "Meg" — the person icon — is always there, unlike Kø: it is where the filters live, and a
+	 * filter you cannot find is one you cannot turn back off. It replaced the "Hjarta" item, which
+	 * appeared only once something was hearted; the heart count now rides on the icon instead, so
+	 * the row is narrower than it was with Hjarta showing.
+	 */
+	const meLabel = $derived(hearted > 0 ? `Meg, ${hearted} hjarta` : 'Meg');
 </script>
 
 <!--
@@ -145,6 +149,28 @@
 					>
 				</li>
 			{/each}
+			<li>
+				<a
+					class="mast__me"
+					href="/meg"
+					aria-label={meLabel}
+					aria-current={isCurrent('/meg') ? 'page' : undefined}
+				>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 18 18"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
+						<circle cx="9" cy="5.5" r="3.5" />
+						<path d="M2 17c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+					</svg>
+					{#if hearted > 0}<span class="mast__count" aria-hidden="true">♥ {hearted}</span>{/if}
+				</a>
+			</li>
 		</ul>
 
 		<!--
@@ -283,6 +309,14 @@
 	}
 	.mast__rank--meta a[aria-current='page'] {
 		padding-block-end: calc(0.75rem - var(--rule-fat));
+	}
+
+	.mast__rank a.mast__me {
+		display: inline-flex;
+		align-items: center;
+		/* The icon is narrower than a word; the padding keeps the target 44px wide all the same. */
+		min-inline-size: 2.75rem;
+		justify-content: center;
 	}
 
 	.mast__count {

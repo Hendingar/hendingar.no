@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 test('a tile links to the event, with a readable slug', async ({ page }) => {
 	await page.goto('/hendingar');
-	const link = page.locator('article.tile a').first();
+	const link = page.locator('article.tile a.tile__link').first();
 	const title = (await link.innerText()).trim();
 	await link.click();
 
@@ -49,7 +49,7 @@ test('an unknown or malformed id is a 404, not a crash', async ({ request }) => 
 
 test('times are 24-hour regardless of the browser locale', async ({ page }) => {
 	await page.goto('/hendingar');
-	await page.locator('article.tile a').first().click();
+	await page.locator('article.tile a.tile__link').first().click();
 	await page.locator('h1.ev__h').waitFor();
 	// Formatting is pinned to nb-NO in core precisely so an English-locale browser cannot turn
 	// 18:00 into 6:00 PM. The assertion is the absence of the meridiem.
@@ -93,7 +93,7 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 test('the category, the date and the source each lead somewhere', async ({ page }) => {
 	await page.goto('/hendingar');
-	await page.locator('article.tile a').first().click();
+	await page.locator('article.tile a.tile__link').first().click();
 	await page.locator('h1.ev__h').waitFor();
 
 	await expect(page.locator('a.ev__cat')).toHaveAttribute(
@@ -120,7 +120,7 @@ test('the category, the date and the source each lead somewhere', async ({ page 
 
 test('related events are server-rendered, and tapping one shows THAT event', async ({ page }) => {
 	await page.goto('/hendingar');
-	await page.locator('article.tile a').first().click();
+	await page.locator('article.tile a.tile__link').first().click();
 	const first = (await page.locator('h1.ev__h').innerText()).trim();
 
 	const related = page.locator('section.related article.tile a.tile__link');

@@ -12,8 +12,11 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import SiteFooter from '../lib/components/SiteFooter.svelte';
 	import SiteMasthead from '../lib/components/SiteMasthead.svelte';
+	import FilterNotice from '../lib/components/FilterNotice.svelte';
+	import { untrack } from 'svelte';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { startAnalytics, track } from '../lib/analytics.ts';
+	import { countPage } from '../lib/counting.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	// Typed, not bare $props() — an untyped destructure makes `children` implicitly any, which
@@ -29,6 +32,16 @@
 	 */
 	$effect(() => {
 		void startAnalytics(window.location.hostname);
+		/*
+		 * The landing page for /statistikk's own counter. Here, on mount, and NOT in afterNavigate
+		 * below: measured on the live site, a root-layout afterNavigate never receives the initial
+		 * `enter` in this SvelteKit version, so counting there missed every landing page — and with
+		 * it every one-page visit, which is most of them.
+		 *
+		 * Untracked: countPage reads the /meg switch, which is state, and flipping it must not
+		 * re-run this effect and count the page a second time.
+		 */
+		untrack(() => countPage(window.location.hostname));
 	});
 
 	/**
@@ -48,7 +61,12 @@
 	 * than the one being left.
 	 */
 	afterNavigate((navigation) => {
+		// `enter` is the landing page, which the mount effect above has counted for both trackers.
+		// Returning first also keeps it from ever being counted twice, if `enter` does arrive.
 		if (navigation.type === 'enter') return;
+		// Our own counter for /statistikk: gated in counting.svelte.ts like the tracker (live host,
+		// not automated) and also on the reader's own switch on /meg.
+		countPage(location.hostname);
 		track('page_view', { page_location: location.href, page_title: document.title });
 	});
 
@@ -90,6 +108,7 @@
 <a class="skip" href="#innhald">Gå til innhaldet</a>
 
 <SiteMasthead />
+<FilterNotice />
 
 <!-- Page chrome lives here so both routes get the same landmarks and the same footer. The landing
      page previously had no <main> at all, which put its h1 and both CTAs inside role=banner —
