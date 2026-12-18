@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { loadPils, pilsOn } from '../../lib/pils.svelte.ts';
 	import { page } from '$app/state';
 	import { CATEGORY_SLUGS, categoryLabel, type CategorySlug } from '@hendingar/core/taxonomy';
 	import InfiniteList from '../../lib/components/InfiniteList.svelte';
@@ -26,6 +28,8 @@
 	 * back out. The four axes are `q`, `kategori`, `kjelde` and `stad`; `listing-url.ts` owns how
 	 * they become a URL, because three surfaces have to agree on it.
 	 */
+	onMount(loadPils);
+	const pils = $derived(pilsOn());
 	const raw = $derived(filtersFromParams(page.url.searchParams));
 
 	const sourceCounts = await listSourceCounts();
@@ -87,6 +91,7 @@
 	const filtered = $derived(
 		listEvents({
 			limit: PAGE_SIZE,
+			pils,
 			offset: 0,
 			category: active,
 			source: filters.kjelde,
@@ -180,7 +185,11 @@
 
 <!-- Asked for church events by name: the Jesus switch would empty the page, so it stands aside. -->
 <div class="shell list" data-jesus-ok={active === 'kyrkjeliv' ? '' : undefined}>
-	<p class="label">Full liste</p>
+	{#if pils}
+		<p class="label">Pils er på · Frå kl. 18 · <a href="/meg">Endre filter</a></p>
+	{:else}
+		<p class="label">Full liste</p>
+	{/if}
 	<!-- The heading states what the list is filtered to, because a page that says only "Musikk"
 	     while also filtered to one library is describing itself inaccurately. -->
 	<h1 class="display list__h">{heading}</h1>
@@ -207,7 +216,11 @@
 			{:else}
 				Ingen hendingar enno.
 			{/if}
-			<a href="/hendingar">Sjå alle {total}</a> eller <a href="/send-inn">send inn ei</a>.
+			{#if pils}
+				<a href="/meg">Slå av Pils på Meg</a>
+			{:else}
+				<a href="/hendingar">Sjå alle {total}</a> eller <a href="/send-inn">send inn ei</a>.
+			{/if}
 		</p>
 	{:else}
 		{#if !isUnfiltered(filters)}
@@ -224,7 +237,7 @@
 			-->
 			<p class="list__count">
 				{await summary}
-				<a href="/hendingar">Nullstill</a>
+				<a href="/hendingar">{pils ? 'Nullstill søket' : 'Nullstill'}</a>
 			</p>
 		{/if}
 		<!-- headingLevel 2 so each day nests under this page's h1. -->
@@ -243,6 +256,7 @@
 			first={await filtered}
 			firstHearts={await hearts}
 			pageSize={PAGE_SIZE}
+			{pils}
 			category={active}
 			source={filters.kjelde}
 			venue={filters.stad}
