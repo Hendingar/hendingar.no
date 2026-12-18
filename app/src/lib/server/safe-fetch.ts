@@ -198,32 +198,11 @@ export async function fetchPublicPage(rawUrl: string): Promise<SafeFetchResult> 
 			const body = response.body;
 			if (!body) return { ok: false, reason: 'unreachable' };
 
-			const reader = body.getReader();
-			const chunks: Uint8Array[] = [];
-			let total = 0;
-			try {
-				for (;;) {
-					const { done, value } = await reader.read();
-					if (done) break;
-					total += value.byteLength;
-					if (total > MAX_BYTES) {
-						await reader.cancel();
-						return { ok: false, reason: 'too-large' };
-					}
-					chunks.push(value);
-				}
-			} catch {
-				return { ok: false, reason: 'unreachable' };
-			}
+			const read = await readBoundedBytes(body, MAX_BYTES);
+			if (read === 'too-large') return { ok: false, reason: 'too-large' };
+			if (read === 'unreachable') return { ok: false, reason: 'unreachable' };
 
-			const merged = new Uint8Array(total);
-			let offset = 0;
-			for (const chunk of chunks) {
-				merged.set(chunk, offset);
-				offset += chunk.byteLength;
-			}
-
-			return { ok: true, url: url.href, html: new TextDecoder('utf-8').decode(merged) };
+			return { ok: true, url: url.href, html: new TextDecoder('utf-8').decode(read) };
 		}
 
 		return { ok: false, reason: 'too-many-redirects' };
@@ -234,6 +213,96 @@ export async function fetchPublicPage(rawUrl: string): Promise<SafeFetchResult> 
 
 /** A picture for a card, not a download. Anything past this is somebody's RAW file. */
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * Drain a response body up to `maxBytes`, cancelling the stream the moment it crosses the cap.
+ *
+ * `content-length` is only a claim — a chunked response or a server that lies about its length
+ * would otherwise buffer unbounded bytes into a 512 MiB container before anything checked the size.
+ */
+async function readBoundedBytes(
+	body: ReadableStream<Uint8Array>,
+	maxBytes: number
+): Promise<Uint8Array<ArrayBuffer> | 'too-large' | 'unreachable'> {
+	const reader = body.getReader();
+	const chunks: Uint8Array[] = [];
+	let total = 0;
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			total += value.byteLength;
+			if (total > maxBytes) {
+				await reader.cancel();
+				return 'too-large';
+			}
+			chunks.push(value);
+		}
+	} catch {
+		return 'unreachable';
+	}
+
+	const merged = new Uint8Array(total);
+	let offset = 0;
+	for (const chunk of chunks) {
+		merged.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return merged;
+}
+
+/**
+ * Fetch a public raster image (JPEG, PNG or WebP) with every redirect hop checked and a hard cap
+ * on both time and bytes read.
+ *
+ * Used by `og-image.ts` when redrawing a rights-verified poster into a share card. A bare `fetch`
+ * follows 3xx redirects straight into internal addresses and buffers an arbitrarily large body in
+ * memory before checking its size.
+ */
+export async function fetchPublicImage(
+	rawUrl: string,
+	options: { maxBytes?: number; timeoutMs?: number } = {}
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string } | null> {
+	const maxBytes = options.maxBytes ?? MAX_IMAGE_BYTES;
+	const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+
+	let start: URL;
+	try {
+		start = new URL(rawUrl);
+	} catch {
+		return null;
+	}
+
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	try {
+		const response = await requestEveryHopChecked(start, { method: 'GET' }, controller.signal);
+		if (!response) return null;
+		if (!response.ok) {
+			await response.body?.cancel().catch(() => {});
+			return null;
+		}
+
+		const contentType = (response.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? '';
+		if (!/^image\/(jpeg|png|webp)$/i.test(contentType)) {
+			await response.body?.cancel().catch(() => {});
+			return null;
+		}
+
+		const declared = Number(response.headers.get('content-length'));
+		if (Number.isFinite(declared) && declared > maxBytes) {
+			await response.body?.cancel().catch(() => {});
+			return null;
+		}
+
+		if (!response.body) return null;
+		const read = await readBoundedBytes(response.body, maxBytes);
+		if (read === 'too-large' || read === 'unreachable') return null;
+		return { bytes: read, contentType: contentType.toLowerCase() };
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 /**
  * Is this URL really a public image?
@@ -270,16 +339,21 @@ export async function isPublicImage(rawUrl: string): Promise<boolean> {
 		] as const) {
 			const response = await requestEveryHopChecked(start, init, controller.signal);
 			if (!response) return false;
-			// 405 and friends: the server has opinions about HEAD. Ask again with a range.
-			if (response.status === 405 || response.status === 501) continue;
-			if (!response.ok && response.status !== 206) return false;
+			try {
+				// 405 and friends: the server has opinions about HEAD. Ask again with a range.
+				if (response.status === 405 || response.status === 501) continue;
+				if (!response.ok && response.status !== 206) return false;
 
-			const type = response.headers.get('content-type') ?? '';
-			if (!/^image\//i.test(type.trim())) return false;
+				const type = response.headers.get('content-type') ?? '';
+				if (!/^image\//i.test(type.trim())) return false;
 
-			const declared = Number(response.headers.get('content-length'));
-			if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) return false;
-			return true;
+				const declared = Number(response.headers.get('content-length'));
+				if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) return false;
+				return true;
+			} finally {
+				// A server that ignores `Range` sends a full body on 200; cancel it so sockets never leak.
+				await response.body?.cancel().catch(() => {});
+			}
 		}
 		return false;
 	} finally {

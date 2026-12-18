@@ -6,7 +6,8 @@ import { eventIdFromParam } from '@hendingar/core/slug';
 import { categoryLabel } from '@hendingar/core/taxonomy';
 import { artworkCredit, artworkMaker, churchImageFor } from '../../../../lib/church-art.ts';
 import { churchArtForCard } from '../../../../lib/server/church-art-service.ts';
-import { OG_SIZE, renderOgImage } from '../../../../lib/server/og-image.ts';
+import { enforce } from '../../../../lib/server/limits.ts';
+import { cachedOgImage, OG_SIZE, renderOgImage } from '../../../../lib/server/og-image.ts';
 import { db } from '../../../../lib/server/db';
 import type { RequestHandler } from './$types';
 
@@ -17,7 +18,8 @@ import type { RequestHandler } from './$types';
  * from the slug, a scraper navigates to it with a plain GET, and a remote function is a POST to an
  * internal endpoint that no scraper could use.
  */
-export const GET: RequestHandler = async ({ params }) => {
+export const GET: RequestHandler = async (event) => {
+	const { params } = event;
 	const id = eventIdFromParam(params.slug ?? '');
 	if (id === null) error(404, 'Fann ikkje hendinga');
 
@@ -46,30 +48,49 @@ export const GET: RequestHandler = async ({ params }) => {
 	 * picture the page does. Only where the page shows it: an event with a poster of its own.
 	 */
 	const painting = row.posterUrl ? null : churchImageFor(id, row.category);
-	const artworkImage = painting ? await churchArtForCard(painting, OG_SIZE) : null;
-	const artwork =
-		painting && artworkImage
-			? {
-					image: artworkImage,
-					credit: [
-						[painting.work, artworkMaker(painting)].filter(Boolean).join(' — '),
-						artworkCredit(painting) ?? 'Fellesarv, via Wikimedia Commons'
-					]
-				}
-			: null;
+	const verifiedPoster = row.posterRightsVerified ? row.posterUrl : null;
+	const cacheKey = JSON.stringify([
+		id,
+		row.title,
+		row.category,
+		row.startsAt.toISOString(),
+		row.venueName,
+		row.venueMunicipality,
+		row.venueTimeZone,
+		verifiedPoster,
+		painting?.file ?? null
+	]);
 
-	const png = await renderOgImage({
-		label: [categoryLabel(row.category), row.venueMunicipality].filter(Boolean).join(' · '),
-		title: row.title,
-		// Formatted here, with the venue's zone, because that is the rule everywhere (CLAUDE.md):
-		// a timestamptz is an instant, and rendering it in the server's zone moves concerts.
-		primary: formatEventTime(row.startsAt, row.venueTimeZone, 'full'),
-		secondary: [row.venueName, row.venueMunicipality].filter(Boolean).join(', ') || null,
-		// Only a poster we are allowed to redraw. Everything else gets the generated card, which is
-		// the common case and is why this route exists.
-		posterUrl: row.posterRightsVerified ? row.posterUrl : null,
-		artwork
-	});
+	const png = await cachedOgImage(
+		cacheKey,
+		async () => {
+			const artworkImage = painting ? await churchArtForCard(painting, OG_SIZE) : null;
+			const artwork =
+				painting && artworkImage
+					? {
+							image: artworkImage,
+							credit: [
+								[painting.work, artworkMaker(painting)].filter(Boolean).join(' — '),
+								artworkCredit(painting) ?? 'Fellesarv, via Wikimedia Commons'
+							]
+						}
+					: null;
+
+			return renderOgImage({
+				label: [categoryLabel(row.category), row.venueMunicipality].filter(Boolean).join(' · '),
+				title: row.title,
+				// Formatted here, with the venue's zone, because that is the rule everywhere (CLAUDE.md):
+				// a timestamptz is an instant, and rendering it in the server's zone moves concerts.
+				primary: formatEventTime(row.startsAt, row.venueTimeZone, 'full'),
+				secondary: [row.venueName, row.venueMunicipality].filter(Boolean).join(', ') || null,
+				// Only a poster we are allowed to redraw. Everything else gets the generated card, which is
+				// the common case and is why this route exists.
+				posterUrl: verifiedPoster,
+				artwork
+			});
+		},
+		{ onMiss: () => enforce('og', event) }
+	);
 
 	return new Response(png, {
 		headers: {

@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { eventContributions, events } from '@hendingar/core/schema';
 import { db } from '../../../../lib/server/db';
 import { enforce } from '../../../../lib/server/limits';
+import { sanitizePosterJpeg } from '../../../../lib/server/poster-image';
 import {
 	MAX_POSTER_BYTES,
 	posterStorageEnabled,
@@ -46,7 +47,6 @@ export const POST: RequestHandler = async (event) => {
 		error(403, 'Denne hendinga er ikkje di.');
 	}
 
-	const { thumb, whole } = await readImages(request);
 	const database = db();
 	const [submission] = await database
 		.select({
@@ -105,6 +105,10 @@ export const POST: RequestHandler = async (event) => {
 	if (targetId === null) {
 		error(404, 'Fann ikkje ei hending som manglar bilete og kan få ditt.');
 	}
+
+	// Read and re-encode only after ownership and target eligibility pass, so unauthorised requests
+	// cannot force the server to buffer or decode multi-megabyte bodies.
+	const { thumb, whole } = await readImages(request);
 
 	/*
 	 * Named after the submission that supplied it, never after the row it lands on.
@@ -185,7 +189,10 @@ async function readImages(
 	request: Request
 ): Promise<{ thumb: Uint8Array; whole: Uint8Array | null }> {
 	if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
-		return { thumb: checkedJpeg(new Uint8Array(await request.arrayBuffer())), whole: null };
+		return {
+			thumb: await checkedJpeg(new Uint8Array(await request.arrayBuffer())),
+			whole: null
+		};
 	}
 
 	const form = await request.formData().catch(() => error(400, 'Kunne ikkje lese biletet.'));
@@ -193,22 +200,14 @@ async function readImages(
 	const whole = form.get('whole');
 	if (!(thumb instanceof File)) error(400, 'Tomt bilete.');
 	return {
-		thumb: checkedJpeg(new Uint8Array(await thumb.arrayBuffer())),
-		whole: whole instanceof File ? checkedJpeg(new Uint8Array(await whole.arrayBuffer())) : null
+		thumb: await checkedJpeg(new Uint8Array(await thumb.arrayBuffer())),
+		whole:
+			whole instanceof File ? await checkedJpeg(new Uint8Array(await whole.arrayBuffer())) : null
 	};
 }
 
-function checkedJpeg(body: Uint8Array): Uint8Array {
-	if (body.byteLength === 0) error(400, 'Tomt bilete.');
-	if (body.byteLength > MAX_POSTER_BYTES) error(413, 'Biletet er for stort.');
-	/*
-	 * A JPEG, checked by its own first bytes rather than by what the request claims.
-	 *
-	 * `content-type` is whatever the caller typed. This is the only thing standing between the
-	 * container and somebody storing an arbitrary file at a public URL on our domain.
-	 */
-	if (!(body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff)) {
-		error(415, 'Biletet må vere ein JPEG.');
-	}
-	return body;
+async function checkedJpeg(body: Uint8Array): Promise<Uint8Array> {
+	const result = await sanitizePosterJpeg(body, MAX_POSTER_BYTES);
+	if (!result.ok) error(result.status, result.message);
+	return result.jpeg;
 }
