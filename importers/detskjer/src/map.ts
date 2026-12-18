@@ -36,6 +36,7 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	teater: 'teater',
 	utstilling: 'utstilling',
 	sport: 'sport',
+	friluftsliv: 'friluftsliv',
 	møte: 'mote',
 	mote: 'mote',
 	kyrkjeliv: 'kyrkjeliv',
@@ -50,6 +51,9 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	'marknad/shopping': 'marknad',
 	konferanse: 'konferanse',
 	kurs: 'kurs',
+	hobby: 'hobby',
+	'hobby og spel': 'hobby',
+	sosialt: 'sosialt',
 	andre: 'anna'
 };
 

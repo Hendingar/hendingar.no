@@ -24,6 +24,7 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	'stand-up': 'stand-up',
 	litteratur: 'litteratur',
 	teater: 'teater',
+	barneteater: 'teater',
 	// A musical is staged drama with songs; `teater` is closer than `show` or `musikk`.
 	musikal: 'teater',
 	// Riksteatret tours and a local premiere. Both halves are staged drama, so `teater` rather
@@ -46,15 +47,14 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	 */
 	'foredrag/konferanser': 'mote',
 	møte: 'mote',
-	/*
-	 * A pub quiz at the culture-house café. `mote` for the same reason public swimming is `sport`:
-	 * it is something you turn up and take part in, not a performance you watch, so `show` would
-	 * be the wrong shelf.
-	 */
-	quiz: 'mote',
+	// A pub quiz or social evening at the culture-house café.
+	quiz: 'sosialt',
+	fest: 'sosialt',
+	sosialt: 'sosialt',
 	kurs: 'kurs',
 	konferanse: 'konferanse',
 	utstilling: 'utstilling',
+	utstillinger: 'utstilling',
 	// Films had to borrow `show` until the taxonomy had a shelf of their own.
 	film: 'kino',
 	kino: 'kino',
@@ -63,11 +63,15 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	'offentlig bading': 'sport',
 	sport: 'sport',
 	idrett: 'sport',
+	friluftsliv: 'friluftsliv',
 	// Falturiltu is Stord's nynorsk children's-literature festival: a festival, not a book talk.
 	falturiltu: 'festival',
 	festival: 'festival',
+	festivaler: 'festival',
+	teaterfestival: 'festival',
 	'mat og drikke': 'mat-og-drikke',
 	marknad: 'marknad',
+	hobby: 'hobby',
 	kyrkjeliv: 'kyrkjeliv'
 };
 

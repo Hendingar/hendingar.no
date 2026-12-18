@@ -35,13 +35,14 @@ import { listingUrl, type FsSite } from './sites.ts';
  */
 
 /**
- * The source states no category, and nothing is guessed from a title.
+ * The source states no per-event category, and nothing is guessed from a title.
  *
- * `anna`, as aktivitetforalle files "Fritid og sosialt" — the tag Bømlo's portal puts on its own
- * seniortreff and seniortrim. "Middagsservering" reads like `mat-og-drikke`, but a keyword table
- * over titles is a per-source taxonomy by another name, and the next title it meets it gets wrong.
+ * `sosialt`, as aktivitetforalle files "Fritid og sosialt" — the tag Bømlo's portal puts on its own
+ * seniortreff and seniortrim. A frivilligsentral's programme is community social gatherings, and
+ * reading a finer category ("Middagsservering" → `mat-og-drikke`) off a title would be a keyword
+ * table that gets the next title wrong.
  */
-const CATEGORY: CategorySlug = 'anna';
+const CATEGORY: CategorySlug = 'sosialt';
 
 /** The CMS prints Bokmål; the Nynorsk spellings are accepted too, in case a site is set to them. */
 const WEEKDAY_BY_NAME: Record<string, Weekday> = {

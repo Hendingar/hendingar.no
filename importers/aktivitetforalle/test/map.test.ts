@@ -432,6 +432,21 @@ describe('mapCategory', () => {
 		expect(kino.length).toBeGreaterThan(0);
 		for (const [id] of kino) expect(mapCategory([id], vocabulary)).toBe('kino');
 	});
+
+	it('maps outdoor, craft/gaming and social tags instead of dropping them into anna', () => {
+		const idFor = (name: string) =>
+			[...vocabulary].find(
+				([, f]) => f.type === 'category' && f.name.toLowerCase() === name.toLowerCase()
+			)![0];
+
+		expect(mapCategory([idFor('Friluftsliv')], vocabulary)).toBe('friluftsliv');
+		expect(mapCategory([idFor('Fysisk aktivitet/friluftsliv')], vocabulary)).toBe('friluftsliv');
+		expect(mapCategory([idFor('Handtverk & hobby')], vocabulary)).toBe('hobby');
+		expect(mapCategory([idFor('Kunst og handtverk')], vocabulary)).toBe('hobby');
+		expect(mapCategory([idFor('Spill')], vocabulary)).toBe('hobby');
+		expect(mapCategory([idFor('Sosialt')], vocabulary)).toBe('sosialt');
+		expect(mapCategory([idFor('Fritid og sosialt')], vocabulary)).toBe('sosialt');
+	});
 });
 
 describe('sites', () => {

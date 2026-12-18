@@ -410,6 +410,9 @@ describe('mapCategory', () => {
 		expect(of('teaterkurs', 'Teaterkurs')).toBe('kurs');
 		expect(of('musikkfestival', 'Musikkfestival')).toBe('festival');
 		expect(of('teater', 'Teater')).toBe('teater');
+		expect(of('kveldsfjelltur', 'Kveldsfjelltur')).toBe('friluftsliv');
+		expect(of('sjakkturnering', 'Sjakkturnering')).toBe('hobby');
+		expect(of('pubquiz', 'Pubquiz')).toBe('sosialt');
 	});
 
 	it('reads the term name when the slug has been stripped of its Norwegian letters', () => {

@@ -15,16 +15,14 @@ import { slugifyVenue } from '@hendingar/core/slug';
  * These five are the whole national vocabulary, read from the calendar's own `typeFacets` rather
  * than from the handful our two turlag happen to use today.
  *
- * `Fellestur` → `sport` follows the precedent already set in the Fjord Norway importer, where
- * `fjellturer-og-vandring` maps the same way. A guided walk is not a competition, but `sport` is
- * where a reader looking for something to do outdoors will look, and it is the only category in
- * our taxonomy that means "physical activity".
+ * `Fellestur` → `friluftsliv` now that outdoor outings have their own shelf rather than borrowing
+ * `sport`, and `Dugnad` → `sosialt` as a community trail-work gathering.
  */
 const CATEGORY_BY_MAIN_TYPE: Record<string, CategorySlug> = {
-	fellestur: 'sport',
+	fellestur: 'friluftsliv',
 	kurs: 'kurs',
 	arrangement: 'anna',
-	dugnad: 'anna',
+	dugnad: 'sosialt',
 	other: 'anna'
 };
 
@@ -39,19 +37,19 @@ const CATEGORY_BY_SUB_TYPE: Record<string, CategorySlug> = {
 	// Filed under Arrangement, but it is a members' meeting.
 	medlemsmøte: 'mote',
 	// Tours that can be filed under Arrangement or Other depending on who entered them.
-	fottur: 'sport',
-	skitur: 'sport',
-	topptur: 'sport',
-	sykkeltur: 'sport',
-	padletur: 'sport',
-	klatretur: 'sport',
-	bretur: 'sport',
-	løpetur: 'sport',
-	trugetur: 'sport',
-	skøytetur: 'sport',
-	fiske: 'sport',
-	vannaktivitet: 'sport',
-	'buldring og klatring': 'sport',
+	fottur: 'friluftsliv',
+	skitur: 'friluftsliv',
+	topptur: 'friluftsliv',
+	sykkeltur: 'friluftsliv',
+	padletur: 'friluftsliv',
+	klatretur: 'friluftsliv',
+	bretur: 'friluftsliv',
+	løpetur: 'friluftsliv',
+	trugetur: 'friluftsliv',
+	skøytetur: 'friluftsliv',
+	fiske: 'friluftsliv',
+	vannaktivitet: 'friluftsliv',
+	'buldring og klatring': 'friluftsliv',
 	'kom deg ut-dagen': 'festival'
 };
 

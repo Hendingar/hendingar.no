@@ -13,6 +13,7 @@ export const CATEGORY_SLUGS = [
 	'teater',
 	'utstilling',
 	'sport',
+	'friluftsliv',
 	'mote',
 	'kyrkjeliv',
 	'festival',
@@ -25,6 +26,8 @@ export const CATEGORY_SLUGS = [
 	'marknad',
 	'konferanse',
 	'kurs',
+	'hobby',
+	'sosialt',
 	'anna'
 ] as const;
 
@@ -36,6 +39,7 @@ export const CATEGORY_LABELS: Record<CategorySlug, string> = {
 	teater: 'Teater',
 	utstilling: 'Utstilling',
 	sport: 'Sport',
+	friluftsliv: 'Friluftsliv',
 	mote: 'Møte',
 	kyrkjeliv: 'Kyrkjeliv',
 	festival: 'Festival',
@@ -48,6 +52,8 @@ export const CATEGORY_LABELS: Record<CategorySlug, string> = {
 	marknad: 'Marknad/shopping',
 	konferanse: 'Konferanse',
 	kurs: 'Kurs',
+	hobby: 'Hobby og spel',
+	sosialt: 'Sosialt',
 	anna: 'Anna'
 };
 

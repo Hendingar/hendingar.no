@@ -232,6 +232,13 @@
       "when": 1797505620231,
       "tag": "0032_marvelous_stark_industries",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797598894408,
+      "tag": "0033_icy_scalphunter",
+      "breakpoints": true
     }
   ]
 }

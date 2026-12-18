@@ -508,9 +508,11 @@ describe('the Bømlo programme', () => {
 		 * editorial categories a programme editor chose; dropping them throws away a fact.
 		 */
 		expect(mapCategory('Konserter')).toBe('musikk');
+		expect(mapCategory('Barneteater')).toBe('teater');
+		expect(mapCategory('Utstillinger')).toBe('utstilling');
 		expect(mapCategory('Teater/revy')).toBe('teater');
 		expect(mapCategory('Foredrag/konferanser')).toBe('mote');
-		expect(mapCategory('QUIZ')).toBe('mote');
+		expect(mapCategory('QUIZ')).toBe('sosialt');
 
 		const uncategorised = bomloUpstream.filter((e) => mapCategory(e.category) === 'anna');
 		expect(uncategorised).toEqual([]);

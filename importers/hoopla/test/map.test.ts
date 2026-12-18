@@ -321,6 +321,7 @@ describe('the venue name, and the one room spelled two ways', () => {
 describe('categoryOf', () => {
 	it('maps the vocabulary Hoopla actually sends', () => {
 		expect(categoryOf(only(174397646))).toBe('show');
+		expect(categoryOf({ ...only(174397646), data: { category: 'GATHERING' } })).toBe('sosialt');
 	});
 
 	it('maps every value in Hoopla’s own list to a real category', () => {
