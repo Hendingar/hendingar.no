@@ -407,3 +407,28 @@ export function venueLabel(name: string, municipality: string | null): string {
 	if (!municipality || !ROOM_NAMES.includes(name.trim().toLowerCase())) return name;
 	return `${name} – ${municipality}`;
 }
+
+// Only verified buildings, never a municipality centroid. Resolve ambiguous room names
+// against the reporting calendar before looking up the building.
+export function venuePoint(
+	source: string | null,
+	name: string | null,
+	municipality: string | null
+) {
+	if (!name || !municipality) return null;
+	const place = resolveVenueName(source, name).trim().toLowerCase();
+	switch (municipality + ':' + place) {
+		// Kartverket, Kulturhusvegen 20, Bremnes, address 399514161
+		case 'Bømlo:bømlo kulturhus':
+			return { lat: 59.79473964, lon: 5.17202336 };
+		// Kartverket SSR, place IDs 632131, 732384, 990957 respectively
+		case 'Bømlo:bremnes kyrkje':
+			return { lat: 59.79536, lon: 5.17431 };
+		case 'Stord:stord kyrkje':
+			return { lat: 59.78718, lon: 5.51046 };
+		case 'Fitjar:fitjar kyrkje':
+			return { lat: 59.9171, lon: 5.31921 };
+		default:
+			return null;
+	}
+}
