@@ -33,6 +33,7 @@
 		<h2 id="h-filter" class="me__h">Filter</h2>
 		<JesusSwitch />
 		<Pils />
+		<p><a class="btn btn--solid" href="/hendingar">Sjå hendingar</a></p>
 	</section>
 
 	<section class="me__section" aria-labelledby="h-privacy">
@@ -42,7 +43,7 @@
 
 	<section class="me__section" aria-labelledby="h-hearts">
 		<h2 id="h-hearts" class="me__h">Hjarta</h2>
-		<HeartedEvents dayHeadingLevel={3} />
+		<HeartedEvents showBrowseLink={false} dayHeadingLevel={3} />
 	</section>
 </div>
 
