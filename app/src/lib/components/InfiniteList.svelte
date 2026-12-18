@@ -4,6 +4,7 @@
 	import { heartCounts } from '../hearts.remote';
 	import type { UpcomingEvent } from '../events.remote';
 	import type { CategorySlug } from '@hendingar/core/taxonomy';
+	import type { AreaSlug } from '@hendingar/core/area';
 
 	/**
 	 * A listing that fetches the next page before the reader reaches the bottom.
@@ -22,6 +23,7 @@
 		category,
 		source,
 		venue,
+		area,
 		q,
 		headingLevel = 2
 	}: {
@@ -32,6 +34,8 @@
 		source?: string;
 		/** The listing's other two axes, carried so page two is filtered like page one. */
 		venue?: string;
+		/** Stord or Bømlo — see area.ts. */
+		area?: AreaSlug;
 		q?: string;
 		headingLevel?: 2 | 3;
 	} = $props();
@@ -55,7 +59,7 @@
 	$effect(() => {
 		// Every axis, or switching from a search to a category leaves the search's appended pages
 		// sitting under the new first page.
-		const key = `${category ?? ''}|${source ?? ''}|${venue ?? ''}|${q ?? ''}`;
+		const key = `${category ?? ''}|${source ?? ''}|${venue ?? ''}|${area ?? ''}|${q ?? ''}`;
 		if (key === appliedFilter) return;
 		appliedFilter = key;
 		extra = [];
@@ -87,6 +91,7 @@
 				category,
 				source,
 				venue,
+				area,
 				q
 			});
 			if (next.length < pageSize) reachedEnd = true;

@@ -14,6 +14,7 @@
  */
 
 import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { areaBySlug } from '@hendingar/core/area';
 
 /**
  * The four axes, and the query-string key each one owns.
@@ -30,10 +31,12 @@ export type ListingFilters = {
 	kjelde?: string;
 	/** One venue, by name. */
 	stad?: string;
+	/** Stord or Bømlo, by area slug — the chip on every card. Fitjar is under Stord (area.ts). */
+	kommune?: string;
 };
 
 /** Stable order, so the same filters always produce the same URL — and the same cache entry. */
-const FILTER_KEYS = ['q', 'kategori', 'kjelde', 'stad'] as const;
+const FILTER_KEYS = ['q', 'kategori', 'kjelde', 'stad', 'kommune'] as const;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
@@ -123,6 +126,14 @@ export function filterTokens(
 			kind: 'Kategori',
 			label: labels.category(filters.kategori),
 			removeHref: listingHref(withFilter(filters, 'kategori', null))
+		});
+	}
+	if (filters.kommune) {
+		tokens.push({
+			key: 'kommune',
+			kind: 'Kommune',
+			label: areaBySlug(filters.kommune)?.label ?? filters.kommune,
+			removeHref: listingHref(withFilter(filters, 'kommune', null))
 		});
 	}
 	if (filters.stad) {
