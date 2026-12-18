@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fetchPublicPage, isBlockedAddress, isPublicImage } from './safe-fetch.ts';
+import {
+	fetchPublicImage,
+	fetchPublicPage,
+	isBlockedAddress,
+	isPublicImage
+} from './safe-fetch.ts';
 
 /**
  * The address filter is the whole security boundary of the "paste a link" tab, so it is tested as
@@ -171,6 +176,88 @@ describe('isPublicImage', () => {
 		try {
 			expect(await isPublicImage('http://93.184.216.34/poster.jpg')).toBe(false);
 			expect(asked).toEqual(['http://93.184.216.34/poster.jpg']);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+});
+
+describe('fetchPublicImage', () => {
+	it('refuses private addresses and redirects into internal networks', async () => {
+		expect(await fetchPublicImage('http://169.254.169.254/latest/meta-data')).toBeNull();
+		expect(await fetchPublicImage('http://127.0.0.1:8080/poster.jpg')).toBeNull();
+
+		const asked: string[] = [];
+		vi.stubGlobal('fetch', async (input: URL | string, init?: RequestInit) => {
+			expect(init?.redirect).toBe('manual');
+			asked.push(String(input));
+			return new Response(null, {
+				status: 302,
+				headers: { location: 'http://10.0.0.5/internal.jpg' }
+			});
+		});
+		try {
+			expect(await fetchPublicImage('https://93.184.216.34/poster.jpg')).toBeNull();
+			expect(asked).toEqual(['https://93.184.216.34/poster.jpg']);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('stops streaming once the byte ceiling is crossed, even without content-length', async () => {
+		let pulled = 0;
+		vi.stubGlobal('fetch', async () => {
+			const stream = new ReadableStream<Uint8Array>({
+				pull(controller) {
+					pulled += 1;
+					controller.enqueue(new Uint8Array(600));
+				}
+			});
+			return new Response(stream, {
+				status: 200,
+				headers: { 'content-type': 'image/jpeg' }
+			});
+		});
+		try {
+			const result = await fetchPublicImage('https://93.184.216.34/big.jpg', { maxBytes: 1000 });
+			expect(result).toBeNull();
+			// Two 600-byte chunks cross 1000 and cancel the stream rather than draining forever.
+			expect(pulled).toBeLessThanOrEqual(3);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('rejects non-raster content types such as SVG or HTML', async () => {
+		vi.stubGlobal(
+			'fetch',
+			async () =>
+				new Response('<svg></svg>', {
+					status: 200,
+					headers: { 'content-type': 'image/svg+xml' }
+				})
+		);
+		try {
+			expect(await fetchPublicImage('https://93.184.216.34/poster.svg')).toBeNull();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it('returns bytes and normalised content type for a valid public raster image', async () => {
+		const payload = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+		vi.stubGlobal(
+			'fetch',
+			async () =>
+				new Response(payload, {
+					status: 200,
+					headers: { 'content-type': 'image/jpeg; charset=binary' }
+				})
+		);
+		try {
+			const result = await fetchPublicImage('https://93.184.216.34/ok.jpg', { maxBytes: 1024 });
+			expect(result?.contentType).toBe('image/jpeg');
+			expect(result?.bytes).toEqual(payload);
 		} finally {
 			vi.unstubAllGlobals();
 		}

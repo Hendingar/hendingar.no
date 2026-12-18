@@ -43,6 +43,7 @@
  */
 
 import { listSentence } from './prose.ts';
+import { VERIFICATION_CONFIDENCE_FLOOR, type VerificationVerdict } from './verification.ts';
 
 /**
  * The fields a contribution may fill.
@@ -226,6 +227,28 @@ function siteOf(value: ContributableValue): string | null {
 /** Is there anything here for the canonical row at all? Drives whether the offer is made. */
 export function isWorthContributing(plan: ContributionPlan): boolean {
 	return plan.fill.length > 0;
+}
+
+/**
+ * Whether a contribution's plausibility check cleared it to modify a live event.
+ *
+ * Fails closed, matching `submitEvent` and ADR 0012: text or links a stranger sends only land on a
+ * published event when plausibility explicitly passed with at least `VERIFICATION_CONFIDENCE_FLOOR`
+ * confidence. An `uncertain` verdict — whether the model was unsure, the verifier was unreachable,
+ * or the model budget was spent — declines the contribution into `/ko` rather than applying it
+ * unchecked. Only an explicit `fail` earns `shady`.
+ */
+export function contributionOutcome(
+	plausibility: { verdict: VerificationVerdict; confidence: number } | undefined
+): 'contributed' | 'shady' | 'declined' {
+	if (plausibility?.verdict === 'fail') return 'shady';
+	if (
+		plausibility?.verdict === 'pass' &&
+		plausibility.confidence >= VERIFICATION_CONFIDENCE_FLOOR
+	) {
+		return 'contributed';
+	}
+	return 'declined';
 }
 
 /**

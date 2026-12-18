@@ -140,7 +140,7 @@ test('a near-duplicate is offered as something to improve, not a wall', async ({
 	await expect(page.getByRole('heading', { name: 'Gjer denne betre' })).toBeVisible();
 });
 
-test('a contribution changes the event and adds no second listing', async ({ page }) => {
+test('an unverified contribution fails closed and adds no second listing', async ({ page }) => {
 	const id = await anUpcomingEvent(page);
 	const title = await openContributionForm(page, id);
 
@@ -160,36 +160,19 @@ test('a contribution changes the event and adds no second listing', async ({ pag
 
 	await openContributionForm(page, id);
 
-	/*
-	 * A source link — the cheapest thing a contributor has that an imported row usually lacks.
-	 *
-	 * Whether it lands depends on whether the row already has one, and a second run of this spec
-	 * against the same database will find the gap closed by the first. That is the correct
-	 * behaviour (nothing is ever overwritten), so nothing below asserts the fill itself: the
-	 * outcome is `contributed` either way, and the panel says honestly which of the two happened.
-	 */
 	await page.locator('#sourceUrl').fill('https://example.org/e2e-bidrag');
 	await page.getByRole('button', { name: /Send inn hendinga/ }).click();
 
 	const verdict = page.locator('.verdict');
 	await expect(verdict).toBeVisible();
 	/*
-	 * Not "Ikkje publisert", which is what every other unpublished outcome says.
-	 *
-	 * No listing was created and that is the point rather than a shortfall. With no verifier
-	 * reachable plausibility comes back `uncertain` — which does not block a contribution, because
-	 * only a `fail` means the text should not go near a live event.
+	 * With no verifier reachable, plausibility comes back `uncertain` — and a contribution must
+	 * fail closed just like a new submission (ADR 0012). Applying unverified text or links onto a
+	 * live event when the verifier is down or uncertain would let anyone bypass moderation.
 	 */
-	await expect(verdict.locator('#verdict-h')).toHaveText('Takk — hendinga blei betre');
-	await expect(verdict.locator('.verdict__head')).toHaveAttribute('data-outcome', 'contributed');
-
-	// It names the event it improved, rather than reporting an unexplained non-publication.
-	const cited = verdict.locator('.dupe');
-	await expect(cited).toContainText('Hendinga du gjorde betre');
-	await expect(cited.locator('.dupe__link')).toHaveAttribute(
-		'href',
-		new RegExp(`^/hending/${id}-`)
-	);
+	await expect(verdict.locator('#verdict-h')).toHaveText('Ikkje publisert');
+	await expect(verdict.locator('.verdict__head')).toHaveAttribute('data-outcome', 'declined');
+	await expect(verdict.locator('.check__reasoning')).toContainText(/køen din/i);
 
 	/*
 	 * And no second row anywhere.

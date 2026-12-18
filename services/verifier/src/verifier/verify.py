@@ -337,6 +337,7 @@ def _case(request: VerifyRequest) -> str:
         f"Skildring: {request.description or '(ingen)'}\n"
         f"Stad: {request.venue_name or '(ukjend)'}, {request.municipality or '(ukjend kommune)'}\n"
         f"Arrangør: {request.organizer_name or '(ukjend)'}\n"
+        f"Kjelde: {request.source_url or '(ingen)'}\n"
         f"Tid: {request.starts_at}",
     )
 
@@ -534,7 +535,7 @@ async def verify(factory: AgentFactory | None, request: VerifyRequest) -> Verify
         # `review` and so was all this branch ever emitted, which left the sender in an
         # environment without a verifier looking at five rows where the page promises six.
         checks.extend(_unavailable(check.check) for check in _MODEL_CHECKS)
-    elif any(check.verdict == "fail" for check in checks):
+    elif not request.contribution and any(check.verdict == "fail" for check in checks):
         unasked = frozenset(check.check for check in _MODEL_CHECKS)
         checks.extend(_not_asked(check.check) for check in _MODEL_CHECKS)
     else:

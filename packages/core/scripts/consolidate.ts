@@ -17,6 +17,7 @@ import {
 } from '../src/consolidate.ts';
 import { events, sources, venues } from '../src/schema.ts';
 import { stillListedUpstream } from '../src/gone-upstream.ts';
+import { placedMunicipality } from '../src/venue-municipalities.ts';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -126,6 +127,37 @@ if (blockedBy.size > 0) {
 	if (ranked.length > 15) console.log(`  … and ${ranked.length - 15} more`);
 }
 
+/*
+ * Venues no source placed, that `venue-municipalities.ts` can.
+ *
+ * Here rather than in each importer because twenty-five importers write venues and only two read
+ * that list; the rest left every church, walk and pub with no municipality, so its events had no
+ * Stord/Bømlo chip and fell out of both filters. This sees every source at once, which a shared
+ * row needs anyway (see `placedMunicipality`). Past events count too: a venue is a place, not a
+ * listing, and the next event there should arrive already placed.
+ */
+const unplaced = await db
+	.select({
+		id: venues.id,
+		name: venues.name,
+		sourceSlugs: sql<(string | null)[]>`array_agg(distinct ${sources.slug})`
+	})
+	.from(venues)
+	.innerJoin(events, eq(events.venueId, venues.id))
+	.leftJoin(sources, eq(events.sourceId, sources.id))
+	.where(isNull(venues.municipality))
+	.groupBy(venues.id, venues.name);
+
+const placements = unplaced.flatMap((venue) => {
+	const municipality = placedMunicipality(venue.name, venue.sourceSlugs);
+	return municipality ? [{ ...venue, municipality }] : [];
+});
+console.log(
+	`\n${unplaced.length} venues have no municipality; the list places ${placements.length}`
+);
+for (const p of placements.slice(0, 15)) console.log(`  ${p.name} → ${p.municipality}`);
+if (placements.length > 15) console.log(`  … and ${placements.length - 15} more`);
+
 if (dryRun) {
 	console.log('dry run — nothing written');
 	process.exit(0);
@@ -180,6 +212,15 @@ const [dangling] = await db
 	.from(events)
 	.where(and(sql`${events.duplicateOfId} is not null`, isNull(events.sourceId), sql`false`));
 void dangling;
+
+// Fill-only, like the importers: never overwrite a municipality somebody else set.
+for (const p of placements) {
+	await db
+		.update(venues)
+		.set({ municipality: p.municipality })
+		.where(and(eq(venues.id, p.id), isNull(venues.municipality)));
+}
+if (placements.length > 0) console.log(`placed ${placements.length} venues in a municipality`);
 
 console.log(`marked ${marked} duplicate rows across ${groups.length} groups`);
 process.exit(0);
