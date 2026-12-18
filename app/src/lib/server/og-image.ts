@@ -5,6 +5,9 @@ import archivoRegular from '@fontsource/archivo/files/archivo-latin-400-normal.w
 import archivoBold from '@fontsource/archivo/files/archivo-latin-700-normal.woff?url';
 import spaceMono from '@fontsource/space-mono/files/space-mono-latin-400-normal.woff?url';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm?url';
+import { OgImageCache } from './og-cache.ts';
+import { preparePosterForCard } from './poster-image.ts';
+import { fetchPublicImage } from './safe-fetch.ts';
 
 /**
  * The picture a shared link shows.
@@ -87,33 +90,17 @@ async function ready() {
 }
 
 /**
- * The poster, as bytes, or nothing.
+ * The poster, as a sized JPEG data URL, or nothing.
  *
- * Two seconds and no retry. This runs while a scraper is waiting for an image; a slow CDN must
- * cost us the picture we drew anyway, never the response.
+ * Two seconds, 4 MB cap, every redirect hop validated against private/link-local ranges
+ * (`fetchPublicImage`), and re-encoded via `sharp` with a pixel-count limit (`preparePosterForCard`)
+ * so neither a redirected upstream nor a high-dimension decompression bomb can probe internal
+ * services or OOM the 512 MiB container inside `resvg-wasm`.
  */
 async function fetchPoster(url: string): Promise<string | null> {
-	try {
-		const response = await fetch(url, {
-			signal: AbortSignal.timeout(2000),
-			headers: { accept: 'image/*' }
-		});
-		if (!response.ok) return null;
-
-		const type = response.headers.get('content-type') ?? '';
-		// resvg embeds raster images only; an SVG poster would silently render as nothing.
-		if (!/^image\/(jpeg|png|webp)/.test(type)) return null;
-
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		// A poster bigger than this is a photograph nobody downscaled, and base64 of it would cost
-		// more time to encode than the picture is worth at 1200x630.
-		if (bytes.byteLength > 4_000_000) return null;
-
-		return `data:${type.split(';')[0]};base64,${Buffer.from(bytes).toString('base64')}`;
-	} catch {
-		// Offline, refused, slow, or a source that blocks hotlinking. All the same answer.
-		return null;
-	}
+	const fetched = await fetchPublicImage(url, { maxBytes: 4_000_000, timeoutMs: 2_000 });
+	if (!fetched) return null;
+	return preparePosterForCard(fetched.bytes, OG_SIZE);
 }
 
 /**
@@ -336,4 +323,20 @@ export async function renderOgImage(card: OgCard): Promise<Uint8Array<ArrayBuffe
 	const body = new Uint8Array(png.byteLength);
 	body.set(png);
 	return body;
+}
+
+/**
+ * Process-local LRU cache for rendered event share cards (100 cards ≈ ~8 MB, 15 min TTL).
+ *
+ * Keys include the rendered fields so an upstream edit to a title, time or poster invalidates the
+ * card immediately rather than waiting out the TTL.
+ */
+const ogCache = new OgImageCache<Uint8Array<ArrayBuffer>>(100, 15 * 60_000);
+
+export function cachedOgImage(
+	key: string,
+	render: () => Promise<Uint8Array<ArrayBuffer>>,
+	options?: { onMiss?: () => void }
+): Promise<Uint8Array<ArrayBuffer>> {
+	return ogCache.getOrRender(key, render, options);
 }

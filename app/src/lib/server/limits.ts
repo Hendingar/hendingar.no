@@ -53,7 +53,12 @@ const POLICIES = {
 	 * serves by GET — so this bounds database load, not a bill. An assistant answering one question
 	 * makes three to ten calls; sixty a minute is a busy conversation, not a crawl.
 	 */
-	mcp: new RateLimiter(60, MINUTE)
+	mcp: new RateLimiter(60, MINUTE),
+	/**
+	 * An uncached OG share card render (`satori` + `resvg-wasm`). Cached cards are served free;
+	 * this caps how many cold renders one address can trigger per minute on a 0.25 vCPU replica.
+	 */
+	og: new RateLimiter(30, MINUTE)
 } satisfies Record<string, RateLimiter>;
 
 export type Policy = keyof typeof POLICIES;
