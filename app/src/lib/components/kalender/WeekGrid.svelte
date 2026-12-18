@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { areaOf } from '@hendingar/core/area';
 	import { WEEKDAY_ABBR, WEEKDAY_NAMES, formatEventClock } from '@hendingar/core/datetime';
 	import { eventPath } from '@hendingar/core/slug';
 	import { categoryLabel } from '@hendingar/core/taxonomy';
@@ -225,6 +226,7 @@
 					<li
 						class="week__span"
 						data-category={event.category}
+						data-area={areaOf(event.municipality)?.slug}
 						style:grid-column="{bandColumn(event.fromDate)} / {bandColumn(event.toDate) + 1}"
 					>
 						<a class="week__spanlink" href={eventPath(event.id, event.title)}>
@@ -256,6 +258,7 @@
 					<li
 						class="week__span"
 						data-category={block.event.category}
+						data-area={areaOf(block.event.municipality)?.slug}
 						style:grid-column={bandColumn(block.event.localDate)}
 					>
 						<a
@@ -295,6 +298,7 @@
 					<a
 						class="week__block"
 						data-category={block.event.category}
+						data-area={areaOf(block.event.municipality)?.slug}
 						href={eventPath(block.event.id, block.event.title)}
 						style:--from={block.start - span.start}
 						style:--len={block.end - block.start}

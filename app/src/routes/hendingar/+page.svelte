@@ -190,8 +190,8 @@
 	/>
 {/if}
 
-<!-- Asked for church events by name: the Jesus switch would empty the page, so it stands aside. -->
-<div class="shell list" data-jesus-ok={active === 'kyrkjeliv' ? '' : undefined}>
+<!-- Asked for a category or area by name: the /meg preference for that axis stands aside so the page never empties itself. -->
+<div class="shell list" data-show-category={active} data-show-area={area?.slug}>
 	{#if pils}
 		<p class="label">Pils · frå kl. 18 · <a href={withoutPils}>Slå av</a></p>
 	{:else}

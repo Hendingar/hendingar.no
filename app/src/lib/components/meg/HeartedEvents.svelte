@@ -54,10 +54,11 @@
 </script>
 
 <!--
-	`data-jesus-ok`: what you hearted yourself stays visible with the Jesus switch off. You chose
-	each of these by hand, and a list of your own picks with holes in it reads as losing them.
+	`data-show-all`: what you hearted yourself stays visible even if you unchecked its area or
+	category on /meg. You chose each of these by hand, and a list of your own picks with holes in
+	it reads as losing them.
 -->
-<div data-jesus-ok>
+<div data-show-all>
 	{#if !loaded}
 		<p class="hearts__note">Hentar dine hjarta …</p>
 	{:else if ids.length === 0}

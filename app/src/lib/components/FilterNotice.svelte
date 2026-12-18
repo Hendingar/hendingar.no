@@ -1,19 +1,21 @@
 <script lang="ts">
-	import { loadJesus } from '../jesus.svelte.ts';
+	import { formatHiddenSummary } from '../content-prefs.ts';
+	import { contentPrefs, loadContentPrefs } from '../content-prefs.svelte.ts';
 
 	/**
-	 * One line under the menu bar, there only while a filter from /meg is hiding something.
+	 * One line under the menu bar, there only while /meg is hiding an area or category.
 	 *
-	 * A filter that removes a whole category everywhere has to say so everywhere, or the reader who
-	 * switched it off last month wonders why the Christmas services are missing. Shown by CSS from
-	 * `data-jesus` on <html>, so it is right before hydration too; the effect below is what sets
-	 * that attribute on a page where app.html's inline script did not run.
+	 * Hiding a whole area or category everywhere has to say so everywhere, or the reader who
+	 * unchecked something last month wonders why Christmas services or Bømlo concerts are missing.
+	 * Shown by CSS from `data-has-hidden` on <html>, so it is right before hydration too; the
+	 * effect below populates the exact summary once hydrated.
 	 */
-	$effect(() => loadJesus());
+	$effect(() => loadContentPrefs());
+	const summary = $derived(formatHiddenSummary(contentPrefs()));
 </script>
 
 <p class="shell filter-notice">
-	Kyrkjeliv er skjult · <a href="/meg">Endre</a>
+	{summary || 'Innhald er skjult'} · <a href="/meg">Endre</a>
 </p>
 
 <style>
@@ -31,7 +33,7 @@
 		text-transform: uppercase;
 		color: var(--peach-dim);
 	}
-	:global(:root[data-jesus='av']) .filter-notice {
+	:global(:root[data-has-hidden]) .filter-notice {
 		display: block;
 	}
 </style>

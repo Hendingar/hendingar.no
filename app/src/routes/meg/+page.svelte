@@ -1,8 +1,8 @@
 <script lang="ts">
 	import HeartedEvents from '../../lib/components/meg/HeartedEvents.svelte';
 	import CountingSwitch from '../../lib/components/meg/CountingSwitch.svelte';
+	import ContentPrefs from '../../lib/components/meg/ContentPrefs.svelte';
 	import Pils from '../../lib/components/meg/Pils.svelte';
-	import JesusSwitch from '../../lib/components/meg/JesusSwitch.svelte';
 	import { pilsOn } from '../../lib/pils.svelte.ts';
 
 	/**
@@ -30,9 +30,9 @@
 		nettlesaren.
 	</p>
 
-	<section class="me__section" aria-labelledby="h-filter">
-		<h2 id="h-filter" class="me__h">Filter</h2>
-		<JesusSwitch />
+	<section class="me__section" aria-labelledby="h-innhald">
+		<h2 id="h-innhald" class="me__h">Innhald</h2>
+		<ContentPrefs />
 		<Pils />
 		<!-- The switch is remembered here; the listing reads Pils from its URL (listing-url.ts). -->
 		<p>
