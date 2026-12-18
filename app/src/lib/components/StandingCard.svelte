@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { categoryLabel } from '@hendingar/core/taxonomy';
+	import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 	import { eventPath } from '@hendingar/core/slug';
 	import EventThumb from './EventThumb.svelte';
 	import SourceIcon from './SourceIcon.svelte';
@@ -19,6 +19,7 @@
 	 */
 	let { offer }: { offer: StandingOffer } = $props();
 
+	const categories = $derived(eventCategories(offer.category, offer.categories));
 	const marks = $derived(offer.sourceMarks ?? []);
 	const shown = $derived(marks.slice(0, 3));
 	const marksTitle = $derived(
@@ -32,14 +33,14 @@
 	);
 </script>
 
-<article class="card card-shell frame">
+<article class="card card-shell frame" data-category={categories.join(' ')}>
 	<EventThumb
 		id={offer.id}
 		posterUrl={offer.posterUrl}
 		posterSrcset={offer.posterSrcset}
 		trail={offer.trail}
 		title={offer.title}
-		category={offer.category}
+		category={categories}
 	/>
 
 	<div class="card__body">
@@ -48,7 +49,7 @@
 			Filled peach is this site's mark for a fixed time; this is the opposite of one.
 		-->
 		<p class="card__kind">
-			<span class="visually-hidden">Kategori: </span>{categoryLabel(offer.category)}
+			<span class="visually-hidden">Kategori: </span>{categories.map(categoryLabel).join(' · ')}
 		</p>
 
 		<h3 class="display display--md card__t">

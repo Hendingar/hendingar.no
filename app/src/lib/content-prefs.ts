@@ -91,7 +91,7 @@ export function buildHideCss(prefs: ContentPrefs): string {
 
 	for (const c of cats) {
 		rules.push(
-			`body:not(:has([data-show-category='${c}'])) :is([data-category='${c}'],li:has(>[data-category='${c}'])):not([data-show-all] *){display:none!important}`
+			`body:not(:has([data-show-category='${c}'])) :is([data-category~='${c}'],li:has(>[data-category~='${c}'])):not([data-show-all] *){display:none!important}`
 		);
 	}
 
@@ -101,7 +101,7 @@ export function buildHideCss(prefs: ContentPrefs): string {
 		);
 	}
 
-	const catHidden = cats.map((c) => `[data-category='${c}']`);
+	const catHidden = cats.map((c) => `[data-category~='${c}']`);
 	const areaHidden = areas.map((a) => `[data-area='${a}']`);
 	const allHidden = [...catHidden, ...areaHidden].join(',');
 	const showCats = cats.map((c) => `[data-show-category='${c}']`).join(',');

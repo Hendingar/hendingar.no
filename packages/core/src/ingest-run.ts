@@ -14,10 +14,11 @@
  */
 
 import { and, eq } from 'drizzle-orm';
-import { keepKnownCategory } from './consolidate.ts';
+import { keepKnownCategories } from './consolidate.ts';
 import type { Db } from './db.ts';
 import { applyGonePlan, goneCandidates, planRunSweep, type SweepMode } from './gone-upstream.ts';
 import { events, ingestRuns, sources } from './schema.ts';
+import { eventCategories, normaliseCategories, type CategorySlug } from './taxonomy.ts';
 import { sameTrail } from './trail.ts';
 import { sameWeeklyHours } from './weekly-hours.ts';
 
@@ -68,6 +69,7 @@ const COMPARED = [
 	'title',
 	'description',
 	'category',
+	'categories',
 	'startsAt',
 	'endsAt',
 	'venueId',
@@ -97,6 +99,10 @@ export type EventValues = { sourceId: number; externalId: string } & Pick<
 const scalar = (a: unknown, b: unknown) => a === b;
 const instant = (a: Date | null, b: Date | null | undefined) =>
 	(a?.getTime() ?? null) === (b?.getTime() ?? null);
+const sameCategoryList = (
+	a: readonly CategorySlug[],
+	b: readonly CategorySlug[] | null | undefined
+) => Boolean(b && a.length === b.length && a.every((slug, index) => slug === b[index]));
 
 /** Column by column, because an instant is not equal to itself by `===` and JSON is not either. */
 const SAME: {
@@ -108,6 +114,7 @@ const SAME: {
 	title: scalar,
 	description: scalar,
 	category: scalar,
+	categories: sameCategoryList,
 	startsAt: instant,
 	endsAt: instant,
 	venueId: scalar,
@@ -224,20 +231,31 @@ export class IngestRun {
 			.where(and(eq(events.sourceId, values.sourceId), eq(events.externalId, values.externalId)))
 			.limit(1);
 
+		const incomingCategories = normaliseCategories(values.category, values.categories);
+
 		if (!existing) {
-			await this.#db.insert(events).values(values);
+			await this.#db.insert(events).values({
+				...values,
+				category: incomingCategories[0]!,
+				categories: incomingCategories
+			});
 			this.counts.created += 1;
 			return 'created';
 		}
 
 		/*
-		 * A source that says "I don't know" does not get to overwrite a category consolidation
-		 * filled in from a source that did. Without this the fill undoes itself every night — a row
+		 * A source that says "I don't know" does not get to overwrite categories consolidation
+		 * filled in from sources that did. Without this the fill undoes itself every night — a row
 		 * that flips twice a run and an `updated` count that is never true.
 		 */
+		const keptCategories = keepKnownCategories(
+			eventCategories(existing.category, existing.categories),
+			incomingCategories
+		);
 		const written: EventValues = {
 			...values,
-			category: keepKnownCategory(existing.category, values.category)
+			category: keptCategories[0]!,
+			categories: keptCategories
 		};
 
 		if (sameEvent(existing, written)) {

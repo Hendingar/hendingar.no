@@ -5,7 +5,7 @@ import {
 	tokenOverlap,
 	venueSimilarity
 } from './similarity.ts';
-import type { CategorySlug } from './taxonomy.ts';
+import { normaliseCategories, type CategorySlug } from './taxonomy.ts';
 import { resolveVenueName } from './venue-aliases.ts';
 
 /**
@@ -287,4 +287,56 @@ export function filledCategory(
  */
 export function keepKnownCategory(existing: CategorySlug, incoming: CategorySlug): CategorySlug {
 	return incoming === 'anna' && existing !== 'anna' ? existing : incoming;
+}
+
+/**
+ * Every specific category a duplicate group collectively knows about its canonical row.
+ *
+ * When two calendars report the same evening under different categories — a church service calendar
+ * saying `kyrkjeliv` and a culture house saying `musikk`, or one saying `stand-up` and the other
+ * `show` — both facts are true, and keeping both makes the event reachable under either filter and
+ * hideable under either `/meg` preference. `anna` drops out whenever any source stated something
+ * specific.
+ *
+ * Returns null when the canonical row's stored `categories` array already holds the exact result.
+ */
+export function mergedCategories(
+	canonicalCategory: CategorySlug,
+	canonicalStored: readonly CategorySlug[],
+	duplicates: ReadonlyArray<readonly CategorySlug[]>
+): CategorySlug[] | null {
+	const seed = canonicalStored.length > 0 ? canonicalStored : [canonicalCategory];
+	const merged = normaliseCategories(canonicalCategory, [...seed, ...duplicates.flat()]);
+	if (
+		merged.length === canonicalStored.length &&
+		merged.every((slug, index) => slug === canonicalStored[index])
+	) {
+		return null;
+	}
+	return merged;
+}
+
+/**
+ * Preserve stated categories when an untagged source re-imports `anna`.
+ *
+ * Same invariant as `keepKnownCategory`, extended to the full list so consolidation's multi-source
+ * categories are not wiped nightly by an untagged canonical importer.
+ */
+export function keepKnownCategories(
+	existing: readonly CategorySlug[],
+	incoming: readonly CategorySlug[]
+): CategorySlug[] {
+	const normExisting =
+		existing.length > 0
+			? normaliseCategories(existing[0]!, existing)
+			: (['anna'] as CategorySlug[]);
+	const normIncoming =
+		incoming.length > 0
+			? normaliseCategories(incoming[0]!, incoming)
+			: (['anna'] as CategorySlug[]);
+	return normIncoming.length === 1 &&
+		normIncoming[0] === 'anna' &&
+		!(normExisting.length === 1 && normExisting[0] === 'anna')
+		? normExisting
+		: normIncoming;
 }

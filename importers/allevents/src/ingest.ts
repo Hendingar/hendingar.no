@@ -203,6 +203,7 @@ export async function ingestOrganiser(
 				title: mapped.title,
 				description,
 				category: mapped.category,
+				categories: mapped.categories,
 				startsAt: mapped.startsAt,
 				endsAt: mapped.endsAt,
 				venueId,

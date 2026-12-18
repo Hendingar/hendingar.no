@@ -199,6 +199,7 @@
 			title: text(data, 'title'),
 			description: text(data, 'description'),
 			category: readCategory(data),
+			categories: 'categories' in data ? readCategories(data.categories) : [],
 			date: text(data, 'date'),
 			startTime: text(data, 'startTime'),
 			endTime: text(data, 'endTime'),
@@ -221,11 +222,17 @@
 			: [];
 	}
 
+	function isCategorySlug(value: string): value is (typeof CATEGORY_SLUGS)[number] {
+		return (CATEGORY_SLUGS as readonly string[]).includes(value);
+	}
+
 	function readCategory(data: object): ExtractedEvent['category'] {
 		const slug = text(data, 'category');
-		return slug !== null && (CATEGORY_SLUGS as readonly string[]).includes(slug)
-			? (slug as ExtractedEvent['category'])
-			: null;
+		return slug !== null && isCategorySlug(slug) ? slug : null;
+	}
+
+	function readCategories(value: unknown): ExtractedEvent['categories'] {
+		return strings(value).filter(isCategorySlug);
 	}
 
 	/*

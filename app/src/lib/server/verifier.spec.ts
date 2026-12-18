@@ -48,12 +48,29 @@ describe('the event as the verifier reads it', () => {
 			title: 'Konsert',
 			description: null,
 			category: 'musikk',
+			categories: ['musikk'],
 			starts_at: '2026-10-20T19:00',
 			ends_at: null,
 			venue_name: 'Kulturhuset',
 			municipality: null,
 			organizer_name: null,
 			source_url: null
+		});
+	});
+
+	it('forwards explicit multi-category lists normalised with primary first', async () => {
+		respond(
+			'event: suggestion\ndata: {"text": null, "note": "x", "missing": []}\n\n',
+			'text/event-stream'
+		);
+		await improveDescriptionStreaming({
+			...submission,
+			category: 'kyrkjeliv',
+			categories: ['kyrkjeliv', 'musikk']
+		}).next();
+		expect(calls[0]?.body).toMatchObject({
+			category: 'kyrkjeliv',
+			categories: ['kyrkjeliv', 'musikk']
 		});
 	});
 

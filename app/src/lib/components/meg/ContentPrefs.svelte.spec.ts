@@ -46,8 +46,14 @@ describe('ContentPrefs', () => {
 			<section data-day-group id="day-mixed">
 				<ul>
 					<li><article id="ev-church" data-category="kyrkjeliv" data-area="stord">Songkveld</article></li>
+					<li><article id="ev-church-concert" data-category="musikk kyrkjeliv" data-area="stord">Julekonsert i kyrkja</article></li>
 					<li><article id="ev-kino" data-category="kino" data-area="bomlo">Film</article></li>
 					<li><article id="ev-music" data-category="musikk" data-area="stord">Konsert</article></li>
+				</ul>
+			</section>
+			<section data-day-group id="day-multi-only">
+				<ul>
+					<li><article id="ev-multi-only" data-category="musikk kyrkjeliv" data-area="stord">Kyrkjekonsert åleine</article></li>
 				</ul>
 			</section>
 			<section data-day-group id="day-bomlo-only">
@@ -68,6 +74,8 @@ describe('ContentPrefs', () => {
 			await churchBox.click();
 			await expect.element(churchBox).not.toBeChecked();
 			expect(getComputedStyle(document.getElementById('ev-church')!).display).toBe('none');
+			expect(getComputedStyle(document.getElementById('ev-church-concert')!).display).toBe('none');
+			expect(getComputedStyle(document.getElementById('day-multi-only')!).display).toBe('none');
 			expect(getComputedStyle(document.getElementById('ev-music')!).display).not.toBe('none');
 			expect(getComputedStyle(document.getElementById('ev-hearted')!).display).not.toBe('none');
 			expect(document.documentElement.dataset.jesus).toBe('av');

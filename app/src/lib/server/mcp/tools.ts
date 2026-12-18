@@ -328,7 +328,7 @@ export function registerTools(server: McpServer, catalogue: Catalogue, origin: s
 			const row = await catalogue.getEvent(id);
 			if (!row) return failure(`Fann inga publisert hending med id ${id}.`);
 			const detail = toPublicEventDetail(row, origin);
-			const film = row.category === 'kino' ? await catalogue.filmScreenings(id) : null;
+			const film = detail.categories.includes('kino') ? await catalogue.filmScreenings(id) : null;
 			return withHint(DETAIL_HINT, {
 				...detail,
 				...(film?.film

@@ -2,7 +2,7 @@
 	import SourceIcon from '../SourceIcon.svelte';
 	import { error } from '@sveltejs/kit';
 	import { page } from '$app/state';
-	import { categoryLabel } from '@hendingar/core/taxonomy';
+	import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 	import {
 		formatCalendarDate,
 		formatEventTime,
@@ -142,7 +142,8 @@
 	 * it and where to read about it — which is the whole reason it is a named public-domain work
 	 * and not a texture.
 	 */
-	const artwork = $derived(artworkFor(event.id, event.category));
+	const categories = $derived(eventCategories(event.category, event.categories));
+	const artwork = $derived(artworkFor(event.id, categories));
 	/* A hagelag's activity has no picture anywhere upstream — see garden-sources.ts. */
 	const garden = $derived(hasGardenSource(event.reportedBy.map((r) => r.slug)));
 
@@ -156,7 +157,7 @@
 	const summary = $derived.by(() => {
 		const text = prose;
 		if (!text) {
-			return `${categoryLabel(event.category)}${event.venueName ? ` på ${event.venueName}` : ''}${
+			return `${categories.map(categoryLabel).join(' / ')}${event.venueName ? ` på ${event.venueName}` : ''}${
 				event.venueMunicipality ? ` i ${event.venueMunicipality}` : ''
 			}.`;
 		}
@@ -320,9 +321,10 @@
 		<div class="ev__head">
 			<!-- The kind of thing is a way in to more of it, not only a caption. -->
 			<p class="label">
-				<a class="ev__cat" href={listingHref({ kategori: event.category })}
-					>{categoryLabel(event.category)}</a
-				>
+				{#each categories as slug, i (slug)}{#if i > 0}
+						·
+					{/if}<a class="ev__cat" href={listingHref({ kategori: slug })}>{categoryLabel(slug)}</a
+					>{/each}
 				{#if event.venueMunicipality}· {event.venueMunicipality}{/if}
 			</p>
 			<!--

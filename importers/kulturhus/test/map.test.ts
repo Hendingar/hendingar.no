@@ -6,6 +6,7 @@ import { INSTANCES, chunkPathFor, extractEvents, instanceBySlug, pageSlugFor } f
 import { JsLiteralError, readJsLiteral, readWebpackModuleExports } from '../src/js-literal.ts';
 import {
 	isFailure,
+	mapCategories,
 	mapCategory,
 	mapEvents,
 	mapTicket,
@@ -511,6 +512,9 @@ describe('the Bømlo programme', () => {
 		expect(mapCategory('Barneteater')).toBe('teater');
 		expect(mapCategory('Utstillinger')).toBe('utstilling');
 		expect(mapCategory('Teater/revy')).toBe('teater');
+		expect(mapCategories('Teater/revy')).toEqual(['teater', 'show']);
+		expect(mapCategories('Musikal')).toEqual(['teater', 'musikk']);
+		expect(mapCategories('Falturiltu')).toEqual(['festival', 'litteratur']);
 		expect(mapCategory('Foredrag/konferanser')).toBe('mote');
 		expect(mapCategory('QUIZ')).toBe('sosialt');
 

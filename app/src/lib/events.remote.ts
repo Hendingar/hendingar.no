@@ -13,7 +13,7 @@ import {
 import { eventQuerySchema } from '@hendingar/core/validation';
 import { SUBMITTED_SLUG } from '@hendingar/core/directory';
 import { likePattern, searchTermSchema, searchTokens } from '@hendingar/core/search';
-import { categoryLabel } from '@hendingar/core/taxonomy';
+import { categoryLabel, type CategorySlug } from '@hendingar/core/taxonomy';
 import {
 	DEFAULT_TIME_ZONE,
 	addDays,
@@ -27,8 +27,10 @@ import { db } from './server/db';
 import { localDayKey } from './calendar.ts';
 import {
 	datedOnly,
+	effectiveCategoriesSql,
 	fromSourceGroup,
 	listed,
+	matchesCategory,
 	matchesSearch,
 	notOver,
 	sourceMarksFor,
@@ -86,7 +88,7 @@ export const listEvents = query(
 					notOver(since),
 					pils ? pilsFilter() : undefined,
 					to ? lte(events.startsAt, new Date(to)) : undefined,
-					category ? eq(events.category, category) : undefined,
+					category ? matchesCategory(category) : undefined,
 					/*
 					 * Match the whole group, not just the row that won. `innsendt` is checked first
 					 * because it is not a row in `sources`: the group match would search for a slug
@@ -270,6 +272,11 @@ export const searchSuggestions = query(searchTermSchema, async (term) => {
 	 * carries the whole query, and it is always offered.
 	 */
 	const head = searching ? likePattern(tokens[0]!) : null;
+	const expandedCategories = database
+		.select({ category: sql<CategorySlug>`unnest(${effectiveCategoriesSql})`.as('category') })
+		.from(events)
+		.where(live())
+		.as('expanded_categories');
 
 	const [venueRows, categoryRows, sourceRows, eventRows, totalRow] = await Promise.all([
 		database
@@ -282,10 +289,9 @@ export const searchSuggestions = query(searchTermSchema, async (term) => {
 			.limit(4),
 
 		database
-			.select({ category: events.category, total: count() })
-			.from(events)
-			.where(live())
-			.groupBy(events.category),
+			.select({ category: expandedCategories.category, total: count() })
+			.from(expandedCategories)
+			.groupBy(expandedCategories.category),
 
 		database
 			// The icon is the clue a name alone is not: "Stord kino" reads like a place until its own
@@ -362,11 +368,15 @@ export type SearchSuggestions = Awaited<ReturnType<typeof searchSuggestions>>;
  */
 export const listCategoryCounts = query(async () => {
 	const now = new Date();
-	const rows = await db()
-		.select({ category: events.category, total: count() })
+	const expanded = db()
+		.select({ category: sql<CategorySlug>`unnest(${effectiveCategoriesSql})`.as('category') })
 		.from(events)
 		.where(and(listed, notOver(now)))
-		.groupBy(events.category);
+		.as('expanded_categories');
+	const rows = await db()
+		.select({ category: expanded.category, total: count() })
+		.from(expanded)
+		.groupBy(expanded.category);
 
 	return rows
 		.map((row) => ({ slug: row.category, label: categoryLabel(row.category), total: row.total }))
@@ -472,6 +482,7 @@ export const standingOffers = query(async () => {
 			id: events.id,
 			title: events.title,
 			category: events.category,
+			categories: events.categories,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
 			venueName: venueLabelSql,
@@ -635,6 +646,7 @@ export const listPopular = query(
 				id: events.id,
 				title: events.title,
 				category: events.category,
+				categories: events.categories,
 				startsAt: events.startsAt,
 				endsAt: events.endsAt,
 				venueName: venueLabelSql,

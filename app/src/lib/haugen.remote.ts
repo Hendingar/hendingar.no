@@ -34,6 +34,7 @@ export const pile = query(async () => {
 		id: e.id,
 		title: plainText(e.title) ?? e.title,
 		category: e.category,
+		categories: e.categories,
 		startsAt: e.startsAt,
 		venueName: e.venueName,
 		venueTimeZone: e.venueTimeZone,

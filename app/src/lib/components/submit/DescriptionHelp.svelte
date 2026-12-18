@@ -35,6 +35,7 @@
 			title: string;
 			description: string;
 			category: string;
+			extraCategories?: string[];
 			date: string;
 			startTime: string;
 			venueName: string;
@@ -97,6 +98,12 @@
 					// The form's own select, so it is always one of the slugs; the route validates it
 					// again because a server cannot trust its caller.
 					category: v.category,
+					categories: v.category
+						? [
+								v.category,
+								...(v.extraCategories ?? []).filter((c) => Boolean(c) && c !== v.category)
+							].slice(0, 3)
+						: undefined,
 					date: v.date,
 					startTime: v.startTime,
 					venueName: v.venueName || null,

@@ -42,12 +42,12 @@
 		posterSrcset?: string | null;
 		title: string;
 		/**
-		 * The event's category, which decides whether there is something better than a pattern.
+		 * The event's category (or categories), which decides whether there is something better than a pattern.
 		 *
 		 * Empty by default: a caller that does not know the category gets exactly what it got
 		 * before. Nothing here fails for want of one.
 		 */
-		category?: string;
+		category?: string | readonly string[];
 		/**
 		 * The sources that reported this event, by slug.
 		 *

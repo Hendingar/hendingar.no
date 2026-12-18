@@ -96,7 +96,7 @@ test('the category, the date and the source each lead somewhere', async ({ page 
 	await page.locator('article.tile a.tile__link').first().click();
 	await page.locator('h1.ev__h').waitFor();
 
-	await expect(page.locator('a.ev__cat')).toHaveAttribute(
+	await expect(page.locator('a.ev__cat').first()).toHaveAttribute(
 		'href',
 		/^\/hendingar\?kategori=[a-z-]+$/
 	);
@@ -203,4 +203,37 @@ test('an imported poster links to the source file it was hotlinked from', async 
 	const link = page.locator('a.ev__poster-link');
 	await expect(link).toHaveAttribute('href', /seed-poster/);
 	await expect(link).toHaveAttribute('rel', /noopener/);
+});
+
+test('an event with several categories links to every one of them', async ({ page, request }) => {
+	const listing = await (await request.get('/hendingar')).text();
+
+	const songkveldHref = /href="(\/hending\/[^"]+)"[^>]*>Songkveld i Stord kyrkje/.exec(
+		listing
+	)?.[1];
+	expect(songkveldHref, 'Songkveld should be listed').toBeTruthy();
+	await page.goto(songkveldHref!);
+	await expect(page.locator('a.ev__cat')).toHaveCount(2);
+	await expect(page.locator('a.ev__cat').nth(0)).toHaveAttribute(
+		'href',
+		'/hendingar?kategori=kyrkjeliv'
+	);
+	await expect(page.locator('a.ev__cat').nth(1)).toHaveAttribute(
+		'href',
+		'/hendingar?kategori=musikk'
+	);
+
+	// And a consolidated pair unions the distinct categories reported across sources.
+	const dupHref = /href="(\/hending\/[^"]+)"[^>]*>Bård Tufte Johansen/.exec(listing)?.[1];
+	expect(dupHref, 'the consolidated event should be listed').toBeTruthy();
+	await page.goto(dupHref!);
+	await expect(page.locator('a.ev__cat')).toHaveCount(2);
+	await expect(page.locator('a.ev__cat').nth(0)).toHaveAttribute(
+		'href',
+		'/hendingar?kategori=stand-up'
+	);
+	await expect(page.locator('a.ev__cat').nth(1)).toHaveAttribute(
+		'href',
+		'/hendingar?kategori=show'
+	);
 });

@@ -7,6 +7,7 @@ import {
 	DEFAULT_CATEGORY,
 	isFailure,
 	isPrivateOccasion,
+	mapCategories,
 	mapCategory,
 	mapEvent
 } from '../src/map.ts';
@@ -213,9 +214,11 @@ describe('mapCategory', () => {
 		expect(DEFAULT_CATEGORY).toBe('kyrkjeliv');
 	});
 
-	it('honours a label our taxonomy has a word for', () => {
+	it('honours a label our taxonomy has a word for, while keeping kyrkjeliv alongside it', () => {
 		expect(mapCategory('Konsert')).toBe('musikk');
 		expect(mapCategory('kor')).toBe('musikk');
+		expect(mapCategories('Konsert')).toEqual(['musikk', 'kyrkjeliv']);
+		expect(mapCategories('')).toEqual(['kyrkjeliv']);
 	});
 
 	it('only ever returns a slug that exists in the taxonomy', () => {

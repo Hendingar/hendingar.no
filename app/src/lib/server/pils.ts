@@ -21,6 +21,7 @@ export function pilsFilter() {
 
 	return and(
 		ne(events.category, 'kino'),
+		sql`not ('kino'::category = any(${events.categories}))`,
 		sql`coalesce(${sources.slug}, '') not in ('bomlo-kino', 'stord-kino')`,
 		sql`${local}::time >= time '18:00'`,
 		sql`${program} !~ ${noService}`,

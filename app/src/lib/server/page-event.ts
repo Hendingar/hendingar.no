@@ -193,6 +193,7 @@ function emptyEvent(): ExtractedEvent {
 		// Never guessed. schema.org's event types do not map onto our taxonomy, and a wrong
 		// category chosen for somebody is worse than an empty select they have to look at.
 		category: null,
+		categories: [],
 		date: null,
 		startTime: null,
 		endTime: null,

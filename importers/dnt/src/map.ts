@@ -1,4 +1,4 @@
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import { plainText } from '@hendingar/core/text';
 import { parseTrail, type Trail } from '@hendingar/core/trail';
 import { subTypeList, type UpstreamActivity, type UpstreamDetails } from './api.ts';
@@ -53,23 +53,33 @@ const CATEGORY_BY_SUB_TYPE: Record<string, CategorySlug> = {
 	'kom deg ut-dagen': 'festival'
 };
 
+export function mapCategories(
+	mainType: string | null | undefined,
+	subTypes: string | null | undefined
+): CategorySlug[] {
+	const hits: CategorySlug[] = [];
+	for (const sub of subTypeList(subTypes)) {
+		const hit = CATEGORY_BY_SUB_TYPE[sub.toLowerCase()];
+		if (hit) hits.push(hit);
+	}
+	const key = mainType?.trim().toLowerCase();
+	const mainHit = key ? CATEGORY_BY_MAIN_TYPE[key] : undefined;
+	if (mainHit) hits.push(mainHit);
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
 export function mapCategory(
 	mainType: string | null | undefined,
 	subTypes: string | null | undefined
 ): CategorySlug {
-	for (const sub of subTypeList(subTypes)) {
-		const hit = CATEGORY_BY_SUB_TYPE[sub.toLowerCase()];
-		if (hit) return hit;
-	}
-	const key = mainType?.trim().toLowerCase();
-	if (!key) return 'anna';
-	return CATEGORY_BY_MAIN_TYPE[key] ?? 'anna';
+	return mapCategories(mainType, subTypes)[0]!;
 }
 
 export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -141,10 +151,13 @@ export function mapActivity(
 
 	const venueName = vm.eventLocation?.trim().replace(/\s+/g, ' ') || null;
 
+	const categories = mapCategories(vm.mainType, vm.subTypes);
+
 	return {
 		externalId,
 		title,
-		category: mapCategory(vm.mainType, vm.subTypes),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

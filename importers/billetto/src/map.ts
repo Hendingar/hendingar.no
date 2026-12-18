@@ -1,4 +1,4 @@
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { UpstreamEvent } from './api.ts';
 import { organiserUrl, type BillettoOrganiser } from './organisers.ts';
 import { slugifyVenue } from '@hendingar/core/slug';
@@ -44,20 +44,30 @@ const CATEGORY_BY_CATEGORY: Record<string, CategorySlug> = {
 	business: 'konferanse'
 };
 
+export function mapCategories(
+	type: string | null | undefined,
+	category: string | null | undefined
+): CategorySlug[] {
+	const hits: CategorySlug[] = [];
+	const byType = type ? CATEGORY_BY_TYPE[type.trim().toLowerCase()] : undefined;
+	if (byType) hits.push(byType);
+	const byCategory = category ? CATEGORY_BY_CATEGORY[category.trim().toLowerCase()] : undefined;
+	if (byCategory) hits.push(byCategory);
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
 export function mapCategory(
 	type: string | null | undefined,
 	category: string | null | undefined
 ): CategorySlug {
-	const byType = type ? CATEGORY_BY_TYPE[type.trim().toLowerCase()] : undefined;
-	if (byType) return byType;
-	const byCategory = category ? CATEGORY_BY_CATEGORY[category.trim().toLowerCase()] : undefined;
-	return byCategory ?? 'anna';
+	return mapCategories(type, category)[0]!;
 }
 
 export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -138,10 +148,13 @@ export function mapEvent(
 
 	const venueName = input.venue_name?.trim() || input.location?.trim() || null;
 
+	const categories = mapCategories(input.type, input.category);
+
 	return {
 		externalId,
 		title,
-		category: mapCategory(input.type, input.category),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

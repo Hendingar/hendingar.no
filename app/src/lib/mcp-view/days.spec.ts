@@ -8,6 +8,8 @@ function event(overrides: Partial<ViewEvent>): ViewEvent {
 		title: 'Konsert',
 		category: 'musikk',
 		categoryLabel: 'Musikk',
+		categories: ['musikk'],
+		categoryLabels: ['Musikk'],
 		startsAt: '2026-10-17T20:00:00+02:00',
 		endsAt: null,
 		when: 'lør. 17. okt. 2026, 20:00',

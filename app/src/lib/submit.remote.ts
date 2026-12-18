@@ -12,6 +12,7 @@ import {
 	verifications
 } from '@hendingar/core/schema';
 import { clientIdSchema, eventFormSchema } from '@hendingar/core/validation';
+import { eventCategories, normaliseCategories } from '@hendingar/core/taxonomy';
 import { instantToZonedWallClock, zonedWallClockToInstant } from '@hendingar/core/datetime';
 import { DUPLICATE_WINDOW_MS, comparePair } from '@hendingar/core/consolidate';
 import {
@@ -198,6 +199,7 @@ export const contributionTarget = query(
 				startsAt: events.startsAt,
 				endsAt: events.endsAt,
 				category: events.category,
+				categories: events.categories,
 				description: events.description,
 				posterUrl: events.posterUrl,
 				sourceUrl: events.sourceUrl,
@@ -234,6 +236,7 @@ export const contributionTarget = query(
 			path: eventPath(row.id, row.title),
 			startsAt: row.startsAt,
 			category: row.category,
+			categories: eventCategories(row.category, row.categories),
 			/* The wall clock, in the venue's zone — the form's fields are a date and a time. */
 			date: start.date,
 			startTime: start.time,
@@ -386,6 +389,7 @@ export const mySubmissions = query(
 				title: events.title,
 				description: events.description,
 				category: events.category,
+				categories: events.categories,
 				startsAt: events.startsAt,
 				endsAt: events.endsAt,
 				status: events.status,
@@ -515,6 +519,7 @@ export const submissionDraft = query(
 				title: events.title,
 				description: events.description,
 				category: events.category,
+				categories: events.categories,
 				startsAt: events.startsAt,
 				endsAt: events.endsAt,
 				sourceUrl: events.sourceUrl,
@@ -610,11 +615,14 @@ export const submissionDraft = query(
 		 */
 		const repeats: (typeof RECURRENCE_FREQUENCIES)[number] | 'nei' = recurrence?.repeats ?? 'nei';
 
+		const draftCategories = eventCategories(row.category, row.categories);
+
 		return {
 			id: row.id,
 			title: row.title,
 			description: row.description ?? '',
-			category: row.category,
+			category: draftCategories[0]!,
+			extraCategories: draftCategories.slice(1),
 			date: start.date,
 			startTime: start.time,
 			endTime: end?.time ?? '',
@@ -1194,10 +1202,12 @@ async function contributeToEvent(
 	 * The candidate list names the target, so the panel's duplicate reasoning describes the event
 	 * being improved rather than reporting, confusingly, that nothing similar was found.
 	 */
+	const contribCategories = normaliseCategories(submission.category, submission.extraCategories);
 	const verdict = await verifyEvent({
 		title: submission.title,
 		description: submission.description,
-		category: submission.category,
+		category: contribCategories[0]!,
+		categories: contribCategories,
 		startsAt: startsAt.toISOString(),
 		endsAt: endsAt?.toISOString() ?? null,
 		venueName: submission.venueName,
@@ -1336,7 +1346,8 @@ async function contributeToEvent(
 			.values({
 				title: submission.title,
 				description: submission.description,
-				category: submission.category,
+				category: contribCategories[0]!,
+				categories: contribCategories,
 				startsAt,
 				endsAt,
 				/*
@@ -1579,10 +1590,12 @@ export const submitEvent = form(eventFormSchema, async (submission): Promise<Sub
 		}
 	}
 
+	const submittedCategories = normaliseCategories(submission.category, submission.extraCategories);
 	const verdict = await verifyEvent({
 		title: submission.title,
 		description: submission.description,
-		category: submission.category,
+		category: submittedCategories[0]!,
+		categories: submittedCategories,
 		startsAt: startsAt.toISOString(),
 		endsAt: endsAt?.toISOString() ?? null,
 		venueName: submission.venueName,
@@ -1812,7 +1825,8 @@ export const submitEvent = form(eventFormSchema, async (submission): Promise<Sub
 			occurrences.map((occurrence) => ({
 				title: submission.title,
 				description: submission.description,
-				category: submission.category,
+				category: submittedCategories[0]!,
+				categories: submittedCategories,
 				startsAt: occurrence.startsAt,
 				endsAt: occurrence.endsAt,
 				venueId: venue?.id,

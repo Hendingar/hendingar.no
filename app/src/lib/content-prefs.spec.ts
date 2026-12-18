@@ -50,11 +50,11 @@ describe('buildHideCss', () => {
 		expect(buildHideCss({ hiddenAreas: [], hiddenCategories: [] })).toBe('');
 	});
 
-	it('hides unchecked categories and guards explicit category requests and hearts', () => {
+	it('hides unchecked categories (including space-separated multi-category tiles) and guards explicit category requests and hearts', () => {
 		const css = buildHideCss({ hiddenAreas: [], hiddenCategories: ['kyrkjeliv', 'kino'] });
 		expect(css).toContain("body:not(:has([data-show-category='kyrkjeliv']))");
-		expect(css).toContain("[data-category='kyrkjeliv']");
-		expect(css).toContain("[data-category='kino']");
+		expect(css).toContain("[data-category~='kyrkjeliv']");
+		expect(css).toContain("[data-category~='kino']");
 		expect(css).toContain(':not([data-show-all] *)');
 		expect(css).toContain('[data-day-group]');
 	});

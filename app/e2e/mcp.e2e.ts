@@ -53,6 +53,8 @@ test('a search returns seed events that link back to the site and the listing ag
 	expect(found.count).toBeGreaterThan(0);
 	const event = found.events[0];
 	expect(event.title).toContain('Songkveld');
+	expect(event.categories).toEqual(['kyrkjeliv', 'musikk']);
+	expect(event.categoryLabels).toEqual(['Kyrkjeliv', 'Musikk']);
 	expect(new URL(event.url).pathname).toMatch(/^\/hending\/\d+-songkveld/);
 
 	// The page the link names exists and is the same event.

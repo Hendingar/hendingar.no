@@ -1,4 +1,4 @@
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import { eventTypes, type UpstreamEvent } from './api.ts';
 import type { HvlCampus } from './campuses.ts';
 import { slugifyVenue } from '@hendingar/core/slug';
@@ -37,12 +37,17 @@ function typeKey(id: string): string {
 	return id.trim().toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a');
 }
 
-export function mapCategory(types: readonly string[]): CategorySlug {
+export function mapCategories(types: readonly string[]): CategorySlug[] {
+	const hits: CategorySlug[] = [];
 	for (const type of types) {
 		const hit = CATEGORY_BY_TYPE[typeKey(type)];
-		if (hit) return hit;
+		if (hit) hits.push(hit);
 	}
-	return 'anna';
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
+export function mapCategory(types: readonly string[]): CategorySlug {
+	return mapCategories(types)[0]!;
 }
 
 /**
@@ -62,6 +67,7 @@ export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -134,10 +140,13 @@ export function mapEvent(input: UpstreamEvent, poster: string | null): MappedEve
 	const venueName = input.adress?.trim().replace(/\s+/g, ' ') || null;
 	const sourceUrl = safeUrl(path) ?? `https://www.hvl.no/kalender/`;
 
+	const categories = mapCategories(eventTypes(input));
+
 	return {
 		externalId: path,
 		title,
-		category: mapCategory(eventTypes(input)),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

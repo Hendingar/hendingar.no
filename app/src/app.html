@@ -39,9 +39,9 @@
 						rules.push(
 							"body:not(:has([data-show-category='" +
 								c +
-								"'])) :is([data-category='" +
+								"'])) :is([data-category~='" +
 								c +
-								"'],li:has(>[data-category='" +
+								"'],li:has(>[data-category~='" +
 								c +
 								"'])):not([data-show-all] *){display:none!important}"
 						);
@@ -58,7 +58,7 @@
 						);
 					});
 					var catSel = cats.map(function (c) {
-						return "[data-category='" + c + "']";
+						return "[data-category~='" + c + "']";
 					});
 					var areaSel = areas.map(function (a) {
 						return "[data-area='" + a + "']";

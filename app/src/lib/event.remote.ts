@@ -15,7 +15,14 @@ import { isContributableField } from '@hendingar/core/contribution';
 import { CINEMA_SOURCE_SLUGS } from '@hendingar/core/directory';
 import { db } from './server/db';
 import { instantWindowForDays, localDayKey } from './calendar.ts';
-import { notOver, listed, fromSourceGroup, stillListed, tileColumns } from './server/listing.ts';
+import {
+	notOver,
+	listed,
+	fromSourceGroup,
+	matchesCategory,
+	stillListed,
+	tileColumns
+} from './server/listing.ts';
 import { withStartsIn } from './starts-in.ts';
 import { venueLabelSql } from './server/venue-label.ts';
 
@@ -44,6 +51,7 @@ export const getEvent = query(z.number().int().positive(), async (id) => {
 			title: events.title,
 			description: events.description,
 			category: events.category,
+			categories: events.categories,
 			startsAt: events.startsAt,
 			endsAt: events.endsAt,
 			posterUrl: events.posterUrl,
@@ -262,7 +270,7 @@ export const relatedEvents = query(z.number().int().positive(), async (id) => {
 					.limit(fetched)
 			: Promise.resolve([]),
 		select()
-			.where(and(others, notOver(now), eq(events.category, self.category)))
+			.where(and(others, notOver(now), matchesCategory(self.category)))
 			.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
 			.limit(fetched)
 	]);

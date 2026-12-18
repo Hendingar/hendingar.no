@@ -210,6 +210,7 @@ export async function ingestSite(
 				title: mapped.title,
 				description: mapped.description,
 				category: mapped.category,
+				categories: mapped.categories,
 				startsAt: mapped.startsAt,
 				endsAt: mapped.endsAt,
 				venueId,

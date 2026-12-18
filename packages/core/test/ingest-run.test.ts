@@ -10,6 +10,7 @@ const row = {
 	title: 'Bok og strikk',
 	description: null,
 	category: 'litteratur' as const,
+	categories: ['litteratur' as const],
 	startsAt: new Date('2026-09-07T14:00:00Z'),
 	endsAt: null,
 	venueId: 4,
@@ -61,5 +62,20 @@ describe('sameEvent', () => {
 		expect(
 			sameEvent({ ...row, weeklyHours: hours }, { ...sent, weeklyHours: structuredClone(hours) })
 		).toBe(true);
+	});
+
+	it('compares category arrays by value and order', () => {
+		expect(
+			sameEvent(
+				{ ...row, categories: ['litteratur', 'hobby'] },
+				{ ...sent, categories: ['litteratur', 'hobby'] }
+			)
+		).toBe(true);
+		expect(
+			sameEvent(
+				{ ...row, categories: ['litteratur', 'hobby'] },
+				{ ...sent, categories: ['litteratur'] }
+			)
+		).toBe(false);
 	});
 });

@@ -10,6 +10,7 @@ import {
 	isPublishableActivity,
 	isPublishableEvent,
 	mapAgeRange,
+	mapCategories,
 	mapCategory,
 	mapEvent,
 	mapWeeklyHours,
@@ -446,6 +447,9 @@ describe('mapCategory', () => {
 		expect(mapCategory([idFor('Spill')], vocabulary)).toBe('hobby');
 		expect(mapCategory([idFor('Sosialt')], vocabulary)).toBe('sosialt');
 		expect(mapCategory([idFor('Fritid og sosialt')], vocabulary)).toBe('sosialt');
+		expect(
+			mapCategories([idFor('Musikk'), idFor('Livssyn'), idFor('Sosialt')], vocabulary)
+		).toEqual(['musikk', 'kyrkjeliv', 'sosialt']);
 	});
 });
 

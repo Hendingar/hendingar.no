@@ -47,14 +47,18 @@
 			id={event.id}
 			posterUrl={event.posterUrl}
 			title={event.title}
-			category={event.category}
+			category={event.categories ?? event.category}
 			sourceSlugs={event.sources.map((s) => s.slug)}
 			origin={new URL(event.url).origin}
 		/>
 	</a>
 	<div class="vcard__body">
 		<p class="label vcard__kicker">
-			{event.categoryLabel}{#if time}<span aria-hidden="true"> · </span>{time}{/if}
+			{(event.categoryLabels ?? [event.categoryLabel]).join(' · ')}{#if time}<span
+					aria-hidden="true"
+				>
+					·
+				</span>{time}{/if}
 		</p>
 		<h3 class="vcard__title">
 			<a href={event.url} onclick={follow(event.url)}>{event.title}</a>

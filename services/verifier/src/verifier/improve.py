@@ -104,12 +104,13 @@ Er alt dekt, set `approved` til true og la `problems` stå tom."""
 
 def _record(request: ImproveRequest) -> str:
     """The submission, as the only thing either agent is allowed to draw on."""
+    categories = ", ".join(request.categories or [request.category])
     return "\n".join(
         [
             "Dette er innsendinga. Alt du kan bruke står her, og ingenting anna:",
             "",
             f"Tittel: {request.title}",
-            f"Kategori: {request.category}",
+            f"Kategori: {categories}",
             f"Startar: {request.starts_at}",
             f"Sluttar: {request.ends_at or '(ikkje oppgitt)'}",
             f"Stad: {request.venue_name or '(ikkje oppgitt)'}",

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { formatEventTime, schemaDateTime, DEFAULT_TIME_ZONE } from './datetime.ts';
 import { eventPath } from './slug.ts';
-import { categoryLabel, CATEGORY_SLUGS, type CategorySlug } from './taxonomy.ts';
+import { categoryLabel, CATEGORY_SLUGS, eventCategories, type CategorySlug } from './taxonomy.ts';
 import { plainText } from './text.ts';
 import { describeWeeklyHours, type WeeklyHours } from './weekly-hours.ts';
 
@@ -31,6 +31,7 @@ export type ListingRowInput = {
 	id: number;
 	title: string;
 	category: CategorySlug;
+	categories?: readonly CategorySlug[] | null;
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -81,6 +82,8 @@ export const publicEventSchema = z.object({
 	title: z.string(),
 	category: z.enum(CATEGORY_SLUGS),
 	categoryLabel: z.string(),
+	categories: z.array(z.enum(CATEGORY_SLUGS)),
+	categoryLabels: z.array(z.string()),
 	/** ISO 8601 with the venue's own offset: `2026-09-12T20:00:00+02:00`. */
 	startsAt: z.string(),
 	endsAt: z.string().nullable(),
@@ -133,11 +136,14 @@ function absolute(origin: string, path: string): string {
 export function toPublicEvent(row: ListingRowInput, origin: string): PublicEvent {
 	const zone = row.venueTimeZone || DEFAULT_TIME_ZONE;
 	const url = absolute(origin, eventPath(row.id, row.title));
+	const categories = eventCategories(row.category, row.categories);
 	return {
 		id: row.id,
 		title: plainText(row.title) ?? row.title,
-		category: row.category,
-		categoryLabel: categoryLabel(row.category),
+		category: categories[0]!,
+		categoryLabel: categoryLabel(categories[0]!),
+		categories,
+		categoryLabels: categories.map(categoryLabel),
 		startsAt: schemaDateTime(row.startsAt, zone),
 		endsAt: row.endsAt ? schemaDateTime(row.endsAt, zone) : null,
 		when: formatEventTime(row.startsAt, zone, 'full'),

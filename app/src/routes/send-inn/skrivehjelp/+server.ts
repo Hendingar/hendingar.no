@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { categorySchema } from '@hendingar/core/validation';
+import { categoriesSchema, categorySchema } from '@hendingar/core/validation';
+import { normaliseCategories } from '@hendingar/core/taxonomy';
 import { enforce } from '../../../lib/server/limits';
 import { improveDescriptionStreaming, verifierEnabled } from '../../../lib/server/verifier';
 import { eventStream } from '../../../lib/server/sse.ts';
@@ -31,6 +32,7 @@ const askSchema = z.object({
 	title: z.string().trim().min(1).max(200),
 	description: z.string().max(5000).nullish(),
 	category: categorySchema,
+	categories: categoriesSchema.optional(),
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 	startTime: z.string().regex(/^\d{2}:\d{2}$/),
 	venueName: z.string().max(200).nullish(),
@@ -49,12 +51,15 @@ export const POST: RequestHandler = async (event) => {
 	const parsed = askSchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) error(400, 'Fyll inn tittel, kategori, dato og klokkeslett først.');
 
-	const { date, startTime, ...rest } = parsed.data;
+	const { date, startTime, categories, ...rest } = parsed.data;
+	const resolvedCategories = normaliseCategories(rest.category, categories);
 
 	return eventStream(async (send) => {
 		try {
 			for await (const event of improveDescriptionStreaming({
 				...rest,
+				category: resolvedCategories[0]!,
+				categories: resolvedCategories,
 				/*
 				 * The sender's own wall clock, exactly as the two boxes hold it — not an instant.
 				 * Nothing is stored from this call, and the time is in the record for one reason:

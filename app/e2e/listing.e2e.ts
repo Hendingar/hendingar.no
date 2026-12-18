@@ -43,6 +43,16 @@ test('a category filter narrows the list in the server-rendered HTML', async ({ 
 	expect(filtered).toMatch(/class="token__x[^"]*"\s+href="\/hendingar"/);
 });
 
+test('filtering by a secondary or consolidated category finds the event', async ({ request }) => {
+	// Songkveld is primary `kyrkjeliv` + secondary `musikk`.
+	const music = await (await request.get('/hendingar?kategori=musikk')).text();
+	expect(music).toContain('Songkveld i Stord kyrkje');
+
+	// Bård Tufte Johansen is `stand-up` from one source and `show` from the other, merged by consolidate.
+	const show = await (await request.get('/hendingar?kategori=show')).text();
+	expect(show).toContain('Bård Tufte Johansen');
+});
+
 test('an unknown category shows everything rather than erroring', async ({ request }) => {
 	const response = await request.get('/hendingar?kategori=finnesikkje');
 	expect(response.status()).toBe(200);

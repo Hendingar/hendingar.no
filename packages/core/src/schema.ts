@@ -325,6 +325,15 @@ export const events = pgTable(
 		title: text('title').notNull(),
 		description: text('description'),
 		category: categoryEnum('category').notNull(),
+		/**
+		 * Every category that applies (up to `MAX_EVENT_CATEGORIES`), primary first.
+		 *
+		 * Kept alongside `category` (ADR 0010): `category` stays the primary slug for single-slot
+		 * surfaces and zero-downtime rollout, while listings, `/meg` hiding and consolidation read
+		 * the full list. Empty on rows written before this column landed — read through
+		 * `eventCategories(row.category, row.categories)`.
+		 */
+		categories: categoryEnum('categories').array().notNull().default([]),
 
 		/**
 		 * timestamptz. Importers MUST preserve the source's offset rather than normalising to UTC —
@@ -538,7 +547,8 @@ export const events = pgTable(
 		 * tile in a listing. The last one is per-row, so a sequential scan per tile is the
 		 * difference between a listing that scales and one that quietly stops.
 		 */
-		index('events_duplicate_of_idx').on(t.duplicateOfId)
+		index('events_duplicate_of_idx').on(t.duplicateOfId),
+		index('events_categories_idx').using('gin', t.categories)
 	]
 );
 

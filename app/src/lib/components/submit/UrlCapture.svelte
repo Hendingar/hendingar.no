@@ -7,6 +7,7 @@
 			title: null,
 			description: null,
 			category: null,
+			categories: [],
 			date: null,
 			startTime: null,
 			endTime: null,
