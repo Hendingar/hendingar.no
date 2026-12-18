@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env/private', () => ({ VERIFIER_URL: 'http://verifier.test/' }));
 
-const { improveDescriptionStreaming, judgeAppeal } = await import('./verifier.ts');
+const { improveDescriptionStreaming, judgeAppeal, verifyEvent } = await import('./verifier.ts');
 
 type Call = { url: string; body: unknown; accept: string | null };
 const calls: Call[] = [];
@@ -89,5 +89,23 @@ describe('the event as the verifier reads it', () => {
 			appeal: 'Det er på Stord.',
 			juror: 'a'
 		});
+	});
+
+	it('forwards the contribution flag on /verify so plausibility is not short-circuited', async () => {
+		respond(
+			JSON.stringify({
+				checks: [],
+				recommendation: 'review',
+				summary: 'ok',
+				calls: []
+			}),
+			'application/json'
+		);
+		await verifyEvent({ ...submission, candidates: [], contribution: true });
+		expect(calls[0]?.url).toBe('http://verifier.test/verify');
+		expect(calls[0]?.body).toMatchObject({ contribution: true });
+
+		await verifyEvent({ ...submission, candidates: [] });
+		expect(calls[1]?.body).toMatchObject({ contribution: false });
 	});
 });

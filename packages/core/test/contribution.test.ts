@@ -3,11 +3,13 @@ import {
 	CONTRIBUTABLE_FIELDS,
 	CONTRIBUTABLE_FIELD_LABELS,
 	IDENTITY_FIELDS,
+	contributionOutcome,
 	describeFields,
 	hasValue,
 	isWorthContributing,
 	planContribution
 } from '../src/contribution.ts';
+import { VERIFICATION_CONFIDENCE_FLOOR } from '../src/verification.ts';
 
 describe('hasValue', () => {
 	it('treats an empty or blank string as nothing', () => {
@@ -177,5 +179,28 @@ describe('describeFields', () => {
 		expect(describeFields(['posterUrl', 'sourceUrl', 'description'])).toBe(
 			'bilete, kjeldelenkje og skildring'
 		);
+	});
+});
+
+describe('contributionOutcome', () => {
+	it('allows a contribution only when plausibility passes at or above the confidence floor', () => {
+		expect(
+			contributionOutcome({ verdict: 'pass', confidence: VERIFICATION_CONFIDENCE_FLOOR })
+		).toBe('contributed');
+		expect(contributionOutcome({ verdict: 'pass', confidence: 95 })).toBe('contributed');
+	});
+
+	it('fails closed to declined when plausibility is missing, uncertain, or below the floor', () => {
+		expect(contributionOutcome(undefined)).toBe('declined');
+		expect(contributionOutcome({ verdict: 'uncertain', confidence: 0 })).toBe('declined');
+		expect(contributionOutcome({ verdict: 'uncertain', confidence: 90 })).toBe('declined');
+		expect(
+			contributionOutcome({ verdict: 'pass', confidence: VERIFICATION_CONFIDENCE_FLOOR - 1 })
+		).toBe('declined');
+	});
+
+	it('marks an explicit plausibility failure as shady', () => {
+		expect(contributionOutcome({ verdict: 'fail', confidence: 90 })).toBe('shady');
+		expect(contributionOutcome({ verdict: 'fail', confidence: 0 })).toBe('shady');
 	});
 });

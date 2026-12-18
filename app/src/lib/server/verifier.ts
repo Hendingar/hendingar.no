@@ -556,6 +556,8 @@ export type VerifyInput = {
 	organizerName?: string | null;
 	sourceUrl?: string | null;
 	candidates: { id: number; title: string; startsAt: string; venueName: string | null }[];
+	/** True when improving an existing published event, so duplicate/coverage rules do not skip plausibility. */
+	contribution?: boolean;
 };
 
 /**
@@ -610,7 +612,8 @@ export async function verifyEvent(input: VerifyInput): Promise<VerifyResponse> {
 					title: c.title,
 					starts_at: c.startsAt,
 					venue_name: c.venueName
-				}))
+				})),
+				contribution: input.contribution ?? false
 			},
 			VERIFY_TIMEOUT_MS
 		);

@@ -18,6 +18,7 @@ import {
 	CONTRIBUTION_SUGGESTION_THRESHOLD,
 	type ContributableField,
 	type ContributableFields,
+	contributionOutcome,
 	describeFields,
 	isContributableField,
 	planContribution
@@ -1119,6 +1120,7 @@ async function contributeToEvent(
 			organizerId: events.organizerId,
 			organizerName: organizers.name,
 			venueName: venues.name,
+			venueMunicipality: venues.municipality,
 			venueTimeZone: venues.timezone
 		})
 		.from(events)
@@ -1199,7 +1201,7 @@ async function contributeToEvent(
 		startsAt: startsAt.toISOString(),
 		endsAt: endsAt?.toISOString() ?? null,
 		venueName: submission.venueName,
-		municipality: submission.municipality,
+		municipality: target.venueMunicipality ?? submission.municipality,
 		organizerName: submission.organizerName,
 		sourceUrl: submission.sourceUrl,
 		candidates: [
@@ -1209,11 +1211,24 @@ async function contributeToEvent(
 				startsAt: target.startsAt.toISOString(),
 				venueName: target.venueName
 			}
-		]
+		],
+		// Tell the verifier this is a contribution so expected duplicate/coverage rule failures do
+		// not short-circuit the plausibility model check.
+		contribution: true
 	});
 
+	/*
+	 * Fail closed, matching `submitEvent` (ADR 0012).
+	 *
+	 * Checking only `plausibility?.verdict === 'fail'` let contributions land on a live event
+	 * whenever the verifier was unavailable, over budget, or returned `uncertain` — and because
+	 * `check_duplicate` matched the target row, `verify()` had been short-circuiting plausibility
+	 * entirely. Only a confident `pass` may modify a published event; `uncertain` declines into
+	 * `/ko` so the sender can retry once the check can run, and `fail` stays `shady`.
+	 */
 	const plausibility = verdict.checks.find((check) => check.check === 'plausibility');
-	const blocked = plausibility?.verdict === 'fail';
+	const outcome = contributionOutcome(plausibility);
+	const allowed = outcome === 'contributed';
 
 	/*
 	 * An organiser row, only when its name is actually going to be used.
@@ -1223,7 +1238,7 @@ async function contributeToEvent(
 	 * stops being trustworthy.
 	 */
 	let organizerId: number | undefined;
-	if (!blocked && plan.fill.includes('organizerName') && submission.organizerName) {
+	if (allowed && plan.fill.includes('organizerName') && submission.organizerName) {
 		const [organizer] = await database
 			.insert(organizers)
 			.values({ name: submission.organizerName, slug: slugify(submission.organizerName) })
@@ -1244,7 +1259,7 @@ async function contributeToEvent(
 		organizerId: number;
 	}> = {};
 
-	if (!blocked) {
+	if (allowed) {
 		for (const field of plan.fill) {
 			switch (field) {
 				case 'description':
@@ -1274,9 +1289,7 @@ async function contributeToEvent(
 		}
 	}
 
-	const applied = blocked ? [] : plan.fill.filter((field) => field !== 'posterUrl');
-
-	const outcome = blocked ? ('shady' as const) : ('contributed' as const);
+	const applied = allowed ? plan.fill.filter((field) => field !== 'posterUrl') : [];
 
 	/*
 	 * One transaction, because a half-applied contribution is unreadable.
@@ -1363,7 +1376,7 @@ async function contributeToEvent(
 			);
 		}
 
-		if (created && !blocked) {
+		if (created && allowed) {
 			if (Object.keys(patch).length > 0) {
 				await tx
 					.update(events)
@@ -1409,10 +1422,10 @@ async function contributeToEvent(
 	 * something, the row already had everything and gained a witness, or plausibility refused the
 	 * text. Only the last is a no.
 	 */
-	const posterWanted = !blocked && plan.gaps.includes('posterUrl');
+	const posterWanted = allowed && plan.gaps.includes('posterUrl');
 	let summary: string;
-	if (blocked) {
-		summary = verdict.summary;
+	if (!allowed) {
+		summary = plausibility?.reasoning || verdict.summary;
 	} else if (applied.length > 0) {
 		summary = `«${target.title}» fekk ${describeFields(applied)} frå deg.`;
 	} else if (posterWanted) {
