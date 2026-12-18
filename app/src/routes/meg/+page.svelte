@@ -1,6 +1,7 @@
 <script lang="ts">
 	import HeartedEvents from '../../lib/components/meg/HeartedEvents.svelte';
 	import CountingSwitch from '../../lib/components/meg/CountingSwitch.svelte';
+	import Pils from '../../lib/components/meg/Pils.svelte';
 	import JesusSwitch from '../../lib/components/meg/JesusSwitch.svelte';
 
 	/**
@@ -31,6 +32,7 @@
 	<section class="me__section" aria-labelledby="h-filter">
 		<h2 id="h-filter" class="me__h">Filter</h2>
 		<JesusSwitch />
+		<Pils />
 	</section>
 
 	<section class="me__section" aria-labelledby="h-privacy">
