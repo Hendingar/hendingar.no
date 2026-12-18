@@ -115,7 +115,7 @@ export const listEvents = query(
 			)
 			// Ordered by the same effective instant the grouping uses, so day groups stay contiguous.
 			.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
-			.limit(pils ? Math.min(limit, Math.max(0, 60 - offset)) : limit)
+			.limit(limit)
 			.offset(offset);
 
 		return withStartsIn(rows, now);

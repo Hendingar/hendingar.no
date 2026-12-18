@@ -93,7 +93,7 @@ export const permits = [
 	},
 	{
 		municipality: 'stord',
-		names: ['dugnad d'],
+		names: ['dugnad d', 'dugnad'],
 		start: '2026-10-20',
 		end: '2028-09-30',
 		source: 'https://tbr.helsedirektoratet.no/tillatelse/50822'

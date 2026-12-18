@@ -17,7 +17,14 @@ test('culture houses need an event signal, including when only the room is named
 });
 
 test('either an age limit or alcohol service is enough', () => {
-	for (const text of ['18-årsgrense', 'aldersgrense: 18 år', 'id 18', '18+', 'frå 18 år']) {
+	for (const text of [
+		'18-årsgrense',
+		'aldersgrense: 18 år',
+		'id 18',
+		'18+',
+		'frå 18 år',
+		'show (18 år)'
+	]) {
 		expect(text).toMatch(new RegExp(adult));
 	}
 	for (const text of [

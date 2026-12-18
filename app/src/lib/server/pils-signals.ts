@@ -20,6 +20,8 @@ export const adult = phrases([
 	'18[ –-]*års?[ –-]*grense',
 	'(aldersgrense|aldersgrensa|id)[ :–-]*(er |på )?18( *år)?(?![.:][0-9])',
 	'(frå|fra|minst|fylt|over) +18 +år',
+	// "Bård Tufte Johansen — Prøver å være positiv (18 år)": a bracketed age in a title is a limit.
+	'[(]18 *år[)]',
 	'18[ ]*[+]'
 ]);
 

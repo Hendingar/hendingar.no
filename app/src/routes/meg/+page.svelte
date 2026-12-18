@@ -3,6 +3,7 @@
 	import CountingSwitch from '../../lib/components/meg/CountingSwitch.svelte';
 	import Pils from '../../lib/components/meg/Pils.svelte';
 	import JesusSwitch from '../../lib/components/meg/JesusSwitch.svelte';
+	import { pilsOn } from '../../lib/pils.svelte.ts';
 
 	/**
 	 * The reader's own corner, behind the person icon in the menu bar: the filters they have set,
@@ -33,7 +34,12 @@
 		<h2 id="h-filter" class="me__h">Filter</h2>
 		<JesusSwitch />
 		<Pils />
-		<p><a class="btn btn--solid" href="/hendingar">Sjå hendingar</a></p>
+		<!-- The switch is remembered here; the listing reads Pils from its URL (listing-url.ts). -->
+		<p>
+			<a class="btn btn--solid" href={pilsOn() ? '/hendingar?pils=ja' : '/hendingar'}>
+				Sjå hendingar
+			</a>
+		</p>
 	</section>
 
 	<section class="me__section" aria-labelledby="h-privacy">

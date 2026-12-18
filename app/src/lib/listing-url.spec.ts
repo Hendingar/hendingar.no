@@ -131,3 +131,15 @@ describe('isUnfiltered', () => {
 		expect(isUnfiltered({ q: 'jazz' })).toBe(false);
 	});
 });
+
+describe('the Pils axis', () => {
+	it('is a URL filter with a token that removes only itself', () => {
+		const filters = filtersFromParams(new URLSearchParams('kommune=bomlo&pils=ja'));
+		expect(filters).toEqual({ kommune: 'bomlo', pils: 'ja' });
+		expect(listingHref(filters)).toBe('/hendingar?kommune=bomlo&pils=ja');
+		const token = filterTokens(filters, { category: (s) => s, source: (s) => s }).find(
+			(t) => t.key === 'pils'
+		);
+		expect(token).toMatchObject({ label: 'Pils', removeHref: '/hendingar?kommune=bomlo' });
+	});
+});

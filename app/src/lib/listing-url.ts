@@ -33,10 +33,16 @@ export type ListingFilters = {
 	stad?: string;
 	/** Stord or Bømlo, by area slug — the chip on every card. Fitjar is under Stord (area.ts). */
 	kommune?: string;
+	/**
+	 * `ja` for the Pils view: evening events with alcohol service, an 18-year limit or a venue on
+	 * the serveringsløyve list (`server/pils.ts`). In the URL like every other axis, so the server
+	 * renders the right list, a link means the same for everyone, and a token can take it away.
+	 */
+	pils?: string;
 };
 
 /** Stable order, so the same filters always produce the same URL — and the same cache entry. */
-const FILTER_KEYS = ['q', 'kategori', 'kjelde', 'stad', 'kommune'] as const;
+const FILTER_KEYS = ['q', 'kategori', 'kjelde', 'stad', 'kommune', 'pils'] as const;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
@@ -150,6 +156,14 @@ export function filterTokens(
 			kind: 'Kjelde',
 			label: labels.source(filters.kjelde),
 			removeHref: listingHref(withFilter(filters, 'kjelde', null))
+		});
+	}
+	if (filters.pils) {
+		tokens.push({
+			key: 'pils',
+			kind: 'Filter',
+			label: 'Pils',
+			removeHref: listingHref(withFilter(filters, 'pils', null))
 		});
 	}
 	return tokens;
