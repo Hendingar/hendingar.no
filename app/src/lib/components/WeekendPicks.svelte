@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { areaOf } from '@hendingar/core/area';
 	import { formatEventTime } from '@hendingar/core/datetime';
 	import { eventPath } from '@hendingar/core/slug';
 	import EventThumb from './EventThumb.svelte';
@@ -72,7 +73,7 @@
 
 		<ol class="picks__list">
 			{#each picks as pick (pick.eventId)}
-				<li class="pick" data-category={pick.category}>
+				<li class="pick" data-category={pick.category} data-area={areaOf(pick.municipality)?.slug}>
 					<!--
 						Poster and title share one stretched link, the way a tile does: the heading
 						stays a heading, the anchor is named by the title rather than by "les meir",

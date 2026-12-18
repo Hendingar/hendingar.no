@@ -139,6 +139,7 @@
 	class={['tile card-shell frame', kit]}
 	class:tile--featured={featured}
 	data-category={event.category}
+	data-area={area?.slug}
 >
 	{#snippet thumb()}
 		<EventThumb
