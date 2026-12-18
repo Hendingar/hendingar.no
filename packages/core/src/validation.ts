@@ -4,6 +4,7 @@ import { CATEGORY_SLUGS } from './taxonomy.ts';
 import { VERIFICATION_VERDICTS } from './verification.ts';
 import { RECURRENCE_FREQUENCIES, WEEKDAYS } from './recurrence.ts';
 import { searchTermSchema } from './search.ts';
+import { AREA_SLUGS } from './area.ts';
 
 /**
  * The browser's own opaque id: what lets one browser find its submissions and hearts again.
@@ -133,6 +134,8 @@ export const eventQuerySchema = z.object({
 		.regex(/^[a-z0-9-]+$/, 'must be a source slug')
 		.optional(),
 	municipality: z.string().trim().max(100).optional(),
+	/** One half of the area, `?kommune=` on the listing — see `area.ts`. Fitjar is under Stord. */
+	area: z.enum(AREA_SLUGS).optional(),
 	/**
 	 * Free text: title, description, venue and organiser, all four at once.
 	 *

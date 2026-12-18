@@ -47,7 +47,7 @@ test("an open moves today's count by one", async ({ page }) => {
 	 * already present proves nothing. This one only passes if the open was filed under today.
 	 */
 	await page.goto('/hendingar');
-	const href = await page.locator('.tile a').first().getAttribute('href');
+	const href = await page.locator('.tile a.tile__link').first().getAttribute('href');
 	expect(href).toBeTruthy();
 	const card = page.locator('.tile', { has: page.locator(`a[href="${href}"]`) });
 	const today = async () => {
@@ -107,7 +107,7 @@ test('only the views ordering shows open counts on its cards', async ({ page }) 
 
 test('opening an event counts once, and a reload does not count again', async ({ page }) => {
 	await page.goto('/hendingar');
-	const href = await page.locator('.tile a').first().getAttribute('href');
+	const href = await page.locator('.tile a.tile__link').first().getAttribute('href');
 	expect(href).toBeTruthy();
 
 	await page.goto(href!);
@@ -145,7 +145,7 @@ test('a browser that has forgotten counts again, which is the accepted cost', as
 	 * data lets the same person count twice. That is the trade, not a defect.
 	 */
 	await page.goto('/hendingar');
-	const href = await page.locator('.tile a').first().getAttribute('href');
+	const href = await page.locator('.tile a.tile__link').first().getAttribute('href');
 	await page.goto(href!);
 	await page.waitForTimeout(1200);
 	await page.reload();

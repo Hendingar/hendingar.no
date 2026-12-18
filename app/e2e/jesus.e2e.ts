@@ -57,7 +57,7 @@ test('asking for church events by name shows them even with Jesus off', async ({
 
 test('the event’s own page still opens with Jesus off', async ({ page }) => {
 	await page.goto('/hendingar');
-	const href = await churchTile(page).locator('a').first().getAttribute('href');
+	const href = await churchTile(page).locator('a.tile__link').getAttribute('href');
 	expect(href).toBeTruthy();
 
 	await page.addInitScript(() => localStorage.setItem('hendingar:jesus', 'av'));

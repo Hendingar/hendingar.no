@@ -1,6 +1,6 @@
 import { query } from '$app/server';
 import { z } from 'zod';
-import { and, asc, count, desc, eq, gte, ilike, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import {
 	eventHearts,
 	eventViewDays,
@@ -38,6 +38,7 @@ import {
 } from './server/listing.ts';
 import { withStartsIn } from './starts-in.ts';
 import { venueLabelSql } from './server/venue-label.ts';
+import { areaBySlug } from '@hendingar/core/area';
 
 /**
  * The client↔server boundary, typed end to end.
@@ -54,7 +55,7 @@ import { venueLabelSql } from './server/venue-label.ts';
 
 export const listEvents = query(
 	eventQuerySchema,
-	async ({ from, to, category, source, municipality, q, venue, limit, offset }) => {
+	async ({ from, to, category, source, municipality, area, q, venue, limit, offset }) => {
 		const since = from ? new Date(from) : new Date();
 		// Its own instant, not `since`: a caller can ask for a window starting next month, and
 		// "starts in" is always measured from now rather than from the edge of the window.
@@ -95,6 +96,10 @@ export const listEvents = query(
 							? fromSourceGroup(source)
 							: undefined,
 					municipality ? eq(venues.municipality, municipality) : undefined,
+					// Stord or Bømlo, the chip on every card. Fitjar is under Stord — see area.ts.
+					area
+						? inArray(venues.municipality, [...(areaBySlug(area)?.municipalities ?? [])])
+						: undefined,
 					/*
 					 * One venue, matched exactly on its name.
 					 *

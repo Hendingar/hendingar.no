@@ -16,6 +16,8 @@
 	import { kitClass } from '../club-kits.ts';
 	import TrendLine from './poppis/TrendLine.svelte';
 	import type { Trend } from '../trend.ts';
+	import { areaOf } from '@hendingar/core/area';
+	import { filtersFromParams, listingHref, withFilter } from '../listing-url.ts';
 
 	/**
 	 * `occurrences` is every time this event runs today, the lead included.
@@ -108,6 +110,24 @@
 	 */
 	const film = $derived(cinema || event.category === 'kino');
 
+	/*
+	 * Stord or Bømlo, as a chip that filters the listing to it.
+	 *
+	 * On /hendingar it adds to whatever is already filtered — "Kino" then "Bømlo" is Bømlo's films
+	 * — and tapping the chip of the area already chosen takes it off again. Anywhere else it goes
+	 * to the listing with just that area. A venue we cannot place gets no chip rather than a guess.
+	 */
+	const area = $derived(areaOf(event.municipality));
+	const areaChosen = $derived(
+		page.url.pathname === '/hendingar' && page.url.searchParams.get('kommune') === area?.slug
+	);
+	const areaHref = $derived.by(() => {
+		if (!area) return null;
+		const current =
+			page.url.pathname === '/hendingar' ? filtersFromParams(page.url.searchParams) : {};
+		return listingHref(withFilter(current, 'kommune', areaChosen ? null : area.slug));
+	});
+
 	const marksTitle = $derived(
 		marks.length === 1
 			? `Kjelde: ${marks[0]!.name}`
@@ -153,6 +173,16 @@
 			>
 			{#if repeats}
 				<span class="tile__count">{occurrences.length}&nbsp;tider</span>
+			{/if}
+			{#if area && areaHref}
+				<a
+					class="tile__area"
+					class:tile__area--on={areaChosen}
+					href={areaHref}
+					aria-current={areaChosen ? 'true' : undefined}
+					title={areaChosen ? 'Vis heile Sunnhordland' : `Vis berre hendingar i ${area.label}`}
+					><span class="visually-hidden">Kommune: </span>{area.label}</a
+				>
 			{/if}
 		</p>
 
@@ -468,6 +498,37 @@
 		font-size: clamp(1rem, 6.4cqw, 1.75rem);
 	}
 
+	/*
+	 * The area chip, at the end of the top row. Above the stretched link overlay, like the
+	 * calendar link, or the whole card would swallow the tap and open the event instead.
+	 */
+	.tile__area {
+		position: relative;
+		z-index: 1;
+		margin-inline-start: auto;
+		padding: 0.2em 0.55em;
+		border: 1px solid var(--peach-line);
+		font-family: var(--font-mono);
+		font-size: var(--step-micro);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--peach);
+	}
+	.tile__area:hover,
+	.tile__area:focus-visible {
+		border-color: var(--peach);
+	}
+	.tile__area--on {
+		background: var(--peach);
+		border-color: var(--peach);
+		color: var(--navy-900);
+	}
+	.tile__count + .tile__area {
+		margin-inline-start: 0;
+	}
+
 	.tile__count {
 		font-family: var(--font-mono);
 		font-size: var(--step-micro);
@@ -611,6 +672,14 @@
 	 * EventsByDay's grid actually goes multi-column.
 	 */
 	@media (width < 34rem) {
+		/* "19:00 KYRKJELIV STORD" has to fit beside an 88px poster, or the chip drops a line. */
+		.tile__top {
+			gap: 0.35rem;
+		}
+		.tile__area {
+			padding: 0.15em 0.4em;
+			letter-spacing: 0.06em;
+		}
 		.tile {
 			grid-template-columns: minmax(0, 1fr) 5.5rem;
 			grid-template-rows: auto;
