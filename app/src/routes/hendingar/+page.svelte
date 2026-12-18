@@ -1,13 +1,19 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { CATEGORY_SLUGS, categoryLabel, type CategorySlug } from '@hendingar/core/taxonomy';
+	import EventMap from '../../lib/components/hendingar/EventMap.svelte';
 	import InfiniteList from '../../lib/components/InfiniteList.svelte';
 	import SearchCombo from '../../lib/components/hendingar/SearchCombo.svelte';
 	import PageMeta from '../../lib/components/PageMeta.svelte';
 	import { eventPath } from '@hendingar/core/slug';
 	import { canonicalUrl } from '../../lib/origin.ts';
 	import { itemListJsonLd, jsonLdScript } from '../../lib/jsonld.ts';
-	import { listCategoryCounts, listEvents, listSourceCounts } from '../../lib/events.remote';
+	import {
+		listCategoryCounts,
+		listEvents,
+		mapEvents,
+		listSourceCounts
+	} from '../../lib/events.remote';
 	import { heartCounts } from '../../lib/hearts.remote';
 	import {
 		filterTokens,
@@ -93,18 +99,35 @@
 	 */
 	const PAGE_SIZE = 24;
 
-	const filtered = $derived(
-		listEvents({
-			limit: PAGE_SIZE,
-			pils,
-			offset: 0,
-			category: active,
-			source: filters.kjelde,
-			venue: filters.stad,
-			area: area?.slug,
-			q: filters.q
-		})
-	);
+	let showMap = $state(false);
+	const request = $derived({
+		limit: PAGE_SIZE,
+		pils,
+		offset: 0,
+		category: active,
+		source: filters.kjelde,
+		venue: filters.stad,
+		area: area?.slug,
+		q: filters.q
+	});
+	const filtered = $derived(listEvents(request));
+	const mapped = $derived(showMap ? mapEvents(request) : null);
+	$effect(() => {
+		const query = mapped;
+		if (!query) return;
+		const list = filtered;
+		const refresh = () => {
+			if (document.visibilityState === 'visible' && !query.loading) {
+				void Promise.allSettled([query.refresh(), list.refresh()]);
+			}
+		};
+		const timer = window.setInterval(refresh, 60000);
+		document.addEventListener('visibilitychange', refresh);
+		return () => {
+			window.clearInterval(timer);
+			document.removeEventListener('visibilitychange', refresh);
+		};
+	});
 
 	/*
 	 * Heart counts for whatever the filter produced, chained off the same promise.
@@ -259,18 +282,33 @@
 		-->
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON.stringify output, escaped in jsonLdScript -->
 		{@html `<script type="application/ld+json">${jsonLdScript(listJsonLd(await filtered))}</${'script'}>`}
-		<InfiniteList
-			first={await filtered}
-			firstHearts={await hearts}
-			pageSize={PAGE_SIZE}
-			{pils}
-			category={active}
-			source={filters.kjelde}
-			venue={filters.stad}
-			area={area?.slug}
-			q={filters.q}
-			headingLevel={2}
-		/>
+		<button class="btn" type="button" aria-pressed={showMap} onclick={() => (showMap = !showMap)}
+			>{showMap ? 'Vis liste' : 'Vis på kart'}</button
+		>
+		{#if mapped}
+			{#key page.url.search}
+				{#if mapped.error}
+					<p role="alert">Kunne ikkje henta kartet. Vel «Vis liste» for å sjå treffa.</p>
+				{:else if !mapped.ready}
+					<p role="status">Hentar kart …</p>
+				{:else}
+					<EventMap rows={mapped.current} category={active} area={area?.slug} />
+				{/if}
+			{/key}
+		{:else}
+			<InfiniteList
+				first={await filtered}
+				firstHearts={await hearts}
+				pageSize={PAGE_SIZE}
+				{pils}
+				category={active}
+				source={filters.kjelde}
+				venue={filters.stad}
+				area={area?.slug}
+				q={filters.q}
+				headingLevel={2}
+			/>
+		{/if}
 	{/if}
 </div>
 

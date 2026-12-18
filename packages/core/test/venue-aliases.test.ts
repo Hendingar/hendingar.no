@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VENUE_ALIASES, resolveVenueName, venueSlugFor } from '../src/venue-aliases.ts';
+import { VENUE_ALIASES, resolveVenueName, venuePoint, venueSlugFor } from '../src/venue-aliases.ts';
 import { normaliseTitle } from '../src/similarity.ts';
 
 describe('resolveVenueName', () => {
@@ -118,5 +118,18 @@ describe('venueSlugFor', () => {
 	it('leaves a shared name on the plain row when the source has not said which building', () => {
 		expect(venueSlugFor(null, 'Storsalen')).toBe('storsalen');
 		expect(venueSlugFor('detskjer-sunnhordland', 'Storsalen')).toBe('storsalen');
+	});
+});
+
+describe('venuePoint', () => {
+	it('requires both a known building and the correct municipality', () => {
+		expect(venuePoint('bomlo-aktivitetforalle', 'Storsalen', 'Bømlo')).toEqual({
+			lat: 59.79473964,
+			lon: 5.17202336
+		});
+		expect(venuePoint('stord-kulturhus', 'Storsalen', 'Bømlo')).toBeNull();
+		expect(venuePoint(null, 'Storsalen', 'Bømlo')).toBeNull();
+		expect(venuePoint(null, 'Bremnes kyrkje', null)).toBeNull();
+		expect(venuePoint(null, 'Stord kyrkje', 'Stord')?.lat).toBe(59.78718);
 	});
 });

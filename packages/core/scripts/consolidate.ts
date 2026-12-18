@@ -17,6 +17,7 @@ import {
 } from '../src/consolidate.ts';
 import { events, sources, venues } from '../src/schema.ts';
 import { stillListedUpstream } from '../src/gone-upstream.ts';
+import { addressPoint, addressQuery } from '../src/venue-address.ts';
 import { placedMunicipality } from '../src/venue-municipalities.ts';
 
 const url = process.env.DATABASE_URL;
@@ -221,6 +222,62 @@ for (const p of placements) {
 		.where(and(eq(venues.id, p.id), isNull(venues.municipality)));
 }
 if (placements.length > 0) console.log(`placed ${placements.length} venues in a municipality`);
+
+// Resolve public, imported venues once after placement. Bound the nightly work and
+// retry transient failures next run without blocking the main consolidation.
+if (!process.env.CI) {
+	const pending = await db
+		.selectDistinct({
+			id: venues.id,
+			address: venues.address,
+			municipality: venues.municipality,
+			postalCode: venues.postalCode
+		})
+		.from(venues)
+		.innerJoin(events, eq(events.venueId, venues.id))
+		.innerJoin(sources, eq(sources.id, events.sourceId))
+		.where(
+			and(
+				eq(venues.geocodeStatus, 'pending'),
+				isNull(venues.latitude),
+				isNull(venues.longitude),
+				gte(events.startsAt, now)
+			)
+		)
+		.orderBy(venues.id);
+	let attempts = 0;
+	for (const place of pending) {
+		const url = addressQuery(place);
+		if (!url) continue;
+		if (attempts++ >= 20) break;
+		try {
+			const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+			if (!response.ok) break;
+			const point = addressPoint(place, await response.json());
+			await db
+				.update(venues)
+				.set({
+					geocodedAt: new Date(),
+					geocodeStatus: point ? 'resolved' : 'ambiguous',
+					latitude: point?.lat,
+					longitude: point?.lon
+				})
+				.where(
+					and(
+						eq(venues.id, place.id),
+						eq(venues.geocodeStatus, 'pending'),
+						isNull(venues.latitude),
+						isNull(venues.longitude),
+						eq(venues.address, place.address!),
+						eq(venues.municipality, place.municipality!)
+					)
+				);
+		} catch {
+			console.warn('Venue lookup unavailable; retrying on the next run');
+			break;
+		}
+	}
+}
 
 console.log(`marked ${marked} duplicate rows across ${groups.length} groups`);
 process.exit(0);
