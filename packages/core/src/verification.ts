@@ -29,6 +29,14 @@ export type VerificationCheck = (typeof VERIFICATION_CHECKS)[number];
 export const VERIFICATION_VERDICTS = ['pass', 'uncertain', 'fail'] as const;
 export type VerificationVerdict = (typeof VERIFICATION_VERDICTS)[number];
 
+/**
+ * Minimum model confidence (0–100) for a passing blocking check to publish or apply a change.
+ *
+ * Mirrored as `CONFIDENCE_FLOOR` in `services/verifier/src/verifier/verify.py` and pinned by
+ * `services/verifier/tests/test_contract.py` so the two sides cannot drift.
+ */
+export const VERIFICATION_CONFIDENCE_FLOOR = 70;
+
 /** Exhaustive by construction: a new check without a label is a compile error. */
 export const VERIFICATION_CHECK_LABELS: Record<VerificationCheck, string> = {
 	plausibility: 'Truverd',

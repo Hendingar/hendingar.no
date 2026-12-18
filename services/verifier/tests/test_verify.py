@@ -675,6 +675,39 @@ class TestARuleFailureStopsBeforeTheModel:
         assert "categorisation" in reported
         assert len(reported) == 6
 
+    async def test_a_contribution_still_runs_plausibility_even_when_duplicate_or_coverage_fails(
+        self,
+    ):
+        """A contribution carries the target event in `candidates`, so `check_duplicate` is
+        expected to fail. Short-circuiting `model_checks` there skipped plausibility completely.
+        """
+        fake = FakeOpenAI(self._payload())
+        response = await verify(
+            factory_for(fake),
+            _request(
+                contribution=True,
+                municipality="Bergen",
+                source_url="https://example.no/bidrag",
+                candidates=[
+                    CandidateEvent(
+                        id=1,
+                        title="Konsert på Den Blå Time",
+                        starts_at="2026-09-12T20:00:00+02:00",
+                        venue_name="Den Blå Time",
+                    )
+                ],
+            ),
+        )
+
+        assert len(fake.calls) == 2
+        by_name = {c.check: c for c in response.checks}
+        assert by_name["duplicate"].verdict == "fail"
+        assert by_name["plausibility"].verdict == "pass"
+        assert by_name["plausibility"].deterministic is False
+        # And the source URL being contributed is actually visible to the judging model.
+        plausibility_call = fake.call_instructing("spam, reklame eller ein test")
+        assert "https://example.no/bidrag" in str(plausibility_call["messages"][-1]["content"])
+
 
 class TestWhatTheCallsCost:
     """`/datasamling` can account for every imported event and says nothing about the judging half.

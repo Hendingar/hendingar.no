@@ -248,6 +248,10 @@ class VerifyRequest(BaseModel):
     source_url: str | None = None
     # Pre-filtered by the caller — the database does the searching, the model does the judging.
     candidates: list[CandidateEvent] = Field(default_factory=list)
+    #: True when improving an existing published event rather than creating a new listing.
+    #: A contribution is expected to match its target in `check_duplicate`, so rule failures
+    #: must not short-circuit the plausibility model check.
+    contribution: bool = False
 
 
 class CheckResult(BaseModel):

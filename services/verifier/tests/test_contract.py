@@ -33,6 +33,16 @@ def test_verdicts_match_core() -> None:
     assert _string_array("VERIFICATION_VERDICTS") == list(get_args(Verdict))
 
 
+def test_confidence_floor_matches_core() -> None:
+    """Both sides gate publication and contributions on the same confidence floor."""
+    from verifier.verify import CONFIDENCE_FLOOR
+
+    source = _CORE.read_text(encoding="utf-8")
+    match = re.search(r"export const VERIFICATION_CONFIDENCE_FLOOR = (\d+);", source)
+    assert match, f"VERIFICATION_CONFIDENCE_FLOOR not found in {_CORE}"
+    assert int(match.group(1)) == CONFIDENCE_FLOOR
+
+
 def test_categories_match_core() -> None:
     """Every category the app can send, because one the service does not know is a 422.
 
