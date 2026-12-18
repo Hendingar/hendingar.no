@@ -22,6 +22,7 @@ import {
 } from '@hendingar/core/datetime';
 // The rail covers exactly as far ahead as a repeating event is worked out. Imported rather than
 // spelled 26 here, so the page cannot promise a horizon the data does not have (ADR 0009).
+import { pilsFilter } from './server/pils.ts';
 import { db } from './server/db';
 import { localDayKey } from './calendar.ts';
 import {
@@ -54,8 +55,8 @@ import { areaBySlug } from '@hendingar/core/area';
  */
 
 export const listEvents = query(
-	eventQuerySchema,
-	async ({ from, to, category, source, municipality, area, q, venue, limit, offset }) => {
+	eventQuerySchema.extend({ pils: z.boolean().optional() }),
+	async ({ from, to, category, source, municipality, area, q, venue, pils, limit, offset }) => {
 		const since = from ? new Date(from) : new Date();
 		// Its own instant, not `since`: a caller can ask for a window starting next month, and
 		// "starts in" is always measured from now rather than from the edge of the window.
@@ -83,6 +84,7 @@ export const listEvents = query(
 					// visible. Filtering on startsAt alone hid a three-hour concert for its whole
 					// duration, and a weekend festival for the entire weekend.
 					notOver(since),
+					pils ? pilsFilter() : undefined,
 					to ? lte(events.startsAt, new Date(to)) : undefined,
 					category ? eq(events.category, category) : undefined,
 					/*

@@ -2,6 +2,8 @@
 	import HeartedEvents from '../../lib/components/meg/HeartedEvents.svelte';
 	import CountingSwitch from '../../lib/components/meg/CountingSwitch.svelte';
 	import ContentPrefs from '../../lib/components/meg/ContentPrefs.svelte';
+	import Pils from '../../lib/components/meg/Pils.svelte';
+	import { pilsOn } from '../../lib/pils.svelte.ts';
 
 	/**
 	 * The reader's own corner, behind the person icon in the menu bar: the filters they have set,
@@ -31,6 +33,13 @@
 	<section class="me__section" aria-labelledby="h-innhald">
 		<h2 id="h-innhald" class="me__h">Innhald</h2>
 		<ContentPrefs />
+		<Pils />
+		<!-- The switch is remembered here; the listing reads Pils from its URL (listing-url.ts). -->
+		<p>
+			<a class="btn btn--solid" href={pilsOn() ? '/hendingar?pils=ja' : '/hendingar'}>
+				Sjå hendingar
+			</a>
+		</p>
 	</section>
 
 	<section class="me__section" aria-labelledby="h-privacy">
@@ -40,7 +49,7 @@
 
 	<section class="me__section" aria-labelledby="h-hearts">
 		<h2 id="h-hearts" class="me__h">Hjarta</h2>
-		<HeartedEvents dayHeadingLevel={3} />
+		<HeartedEvents showBrowseLink={false} dayHeadingLevel={3} />
 	</section>
 </div>
 

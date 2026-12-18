@@ -9,7 +9,13 @@
 	import { itemListJsonLd, jsonLdScript } from '../../lib/jsonld.ts';
 	import { listCategoryCounts, listEvents, listSourceCounts } from '../../lib/events.remote';
 	import { heartCounts } from '../../lib/hearts.remote';
-	import { filterTokens, filtersFromParams, isUnfiltered } from '../../lib/listing-url.ts';
+	import {
+		filterTokens,
+		filtersFromParams,
+		isUnfiltered,
+		listingHref,
+		withFilter
+	} from '../../lib/listing-url.ts';
 	import { areaBySlug } from '@hendingar/core/area';
 
 	/**
@@ -46,11 +52,14 @@
 		}
 		if (next.kjelde && !sourceCounts.some((s) => s.slug === next.kjelde)) delete next.kjelde;
 		if (next.kommune && !areaBySlug(next.kommune)) delete next.kommune;
+		if (next.pils && next.pils !== 'ja') delete next.pils;
 		return next;
 	});
 
 	const active = $derived(filters.kategori as CategorySlug | undefined);
 	const area = $derived(areaBySlug(filters.kommune));
+	const pils = $derived(filters.pils === 'ja');
+	const withoutPils = $derived(listingHref(withFilter(filters, 'pils', null)));
 	const activeSourceName = $derived(
 		sourceCounts.find((s) => s.slug === filters.kjelde)?.name ?? undefined
 	);
@@ -87,6 +96,7 @@
 	const filtered = $derived(
 		listEvents({
 			limit: PAGE_SIZE,
+			pils,
 			offset: 0,
 			category: active,
 			source: filters.kjelde,
@@ -147,9 +157,11 @@
 		if (filters.q) return `Søk: ${filters.q}`;
 		if (filters.stad) return filters.stad;
 		if (active) return categoryLabel(active);
+		if (pils) return area ? `Pils i ${area.label}` : 'Pils';
 		return area ? `Hendingar i ${area.label}` : 'Alle hendingar';
 	});
-	const openEnded = $derived(Boolean(filters.q || filters.stad));
+	// Pils is one reader's evening, not a page worth a search result: kept out of the index too.
+	const openEnded = $derived(Boolean(filters.q || filters.stad || pils));
 </script>
 
 <!--
@@ -180,7 +192,11 @@
 
 <!-- Asked for a category or area by name: the /meg preference for that axis stands aside so the page never empties itself. -->
 <div class="shell list" data-show-category={active} data-show-area={area?.slug}>
-	<p class="label">Full liste</p>
+	{#if pils}
+		<p class="label">Pils · frå kl. 18 · <a href={withoutPils}>Slå av</a></p>
+	{:else}
+		<p class="label">Full liste</p>
+	{/if}
 	<!-- The heading states what the list is filtered to, because a page that says only "Musikk"
 	     while also filtered to one library is describing itself inaccurately. -->
 	<h1 class="display list__h">{heading}</h1>
@@ -207,7 +223,11 @@
 			{:else}
 				Ingen hendingar enno.
 			{/if}
-			<a href="/hendingar">Sjå alle {total}</a> eller <a href="/send-inn">send inn ei</a>.
+			{#if pils}
+				<a href={withoutPils}>Slå av Pils</a>.
+			{:else}
+				<a href="/hendingar">Sjå alle {total}</a> eller <a href="/send-inn">send inn ei</a>.
+			{/if}
 		</p>
 	{:else}
 		{#if !isUnfiltered(filters)}
@@ -243,6 +263,7 @@
 			first={await filtered}
 			firstHearts={await hearts}
 			pageSize={PAGE_SIZE}
+			{pils}
 			category={active}
 			source={filters.kjelde}
 			venue={filters.stad}

@@ -426,6 +426,8 @@ await db
 			externalId: 'seed-dup-a',
 			title: 'Bård Tufte Johansen — Prøver å være positiv',
 			category: 'stand-up',
+			// The one seed event the Pils view (/hendingar?pils=ja) must keep: 20:00 and 18 years.
+			ageFrom: 18,
 			startsAt: duplicateStart,
 			endsAt: daysFromNow(6, 22),
 			venueId: venue.id,

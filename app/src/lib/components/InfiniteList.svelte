@@ -19,6 +19,7 @@
 	let {
 		first,
 		firstHearts,
+		pils = false,
 		pageSize,
 		category,
 		source,
@@ -30,6 +31,7 @@
 		first: UpcomingEvent[];
 		firstHearts: Record<number, number>;
 		pageSize: number;
+		pils?: boolean;
 		category?: CategorySlug;
 		source?: string;
 		/** The listing's other two axes, carried so page two is filtered like page one. */
@@ -59,9 +61,10 @@
 	$effect(() => {
 		// Every axis, or switching from a search to a category leaves the search's appended pages
 		// sitting under the new first page.
-		const key = `${category ?? ''}|${source ?? ''}|${venue ?? ''}|${area ?? ''}|${q ?? ''}`;
+		const key = `${pils}|${category ?? ''}|${source ?? ''}|${venue ?? ''}|${area ?? ''}|${q ?? ''}`;
 		if (key === appliedFilter) return;
 		appliedFilter = key;
+		reachedEnd = false;
 		extra = [];
 		hearts = {};
 		failed = false;
@@ -88,6 +91,7 @@
 			const next = await listEvents({
 				limit: pageSize,
 				offset: events.length,
+				pils,
 				category,
 				source,
 				venue,
