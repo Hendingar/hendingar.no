@@ -29,8 +29,10 @@ import { normaliseTitle } from './similarity.ts';
  * kyrkje too. Neither payload carries an address for them. A name we cannot verify stays null; a
  * wrong municipality is worse than none, because nothing downstream can tell it is wrong.
  *
- * Applied by the importers as fill-only (`coalesce`): a row another source already placed keeps
- * what it has.
+ * Applied fill-only (`coalesce`) in two places: by the kulturhus and aktivitetforalle importers as
+ * they write a venue, and by `pnpm consolidate` — which runs every night after all importers — for
+ * every source, through `placedMunicipality`. A row another source already placed keeps what it
+ * has.
  */
 export type VenueMunicipality = {
 	/** The venue name as these sources write it. Compared normalised, as in `venue-aliases.ts`. */
@@ -170,6 +172,235 @@ export const VENUE_MUNICIPALITIES: readonly VenueMunicipality[] = [
 		municipality: 'Stord',
 		sources: ['stord-kulturhus'],
 		evidence: 'Sunnhordland museum, in Leirvik.'
+	},
+
+	/*
+	 * Everything below was checked on 2026-12-18 against what the live site listed with no
+	 * municipality — 319 of 555 upcoming events, none of which carried a Stord/Bømlo chip or
+	 * appeared under either filter. "Kartverket" means the official place-name register
+	 * (ws.geonorge.no/stedsnavn) or address register (ws.geonorge.no/adresser) put the name in
+	 * that municipality and in no other covered one.
+	 *
+	 * Left out on purpose, so they stay null: Haaheim Gard (Tysnes), Bekkjarvik and Austevoll,
+	 * Halsnøy Kloster (Kvinnherad), the Bergen and Sauda meeting points, "Selle (Øspedalen)" —
+	 * Øspedalen is in Sveio — and anything we could not pin down: "Stongo", the Pianobar,
+	 * "Skarholmen - Grindheimskogen", "Rundtur til Mælandsåto", "Fitjar Bedehus eller Vabakjen
+	 * eller Westerheim".
+	 */
+
+	// The culture houses themselves, as other calendars name them.
+	{
+		name: 'Bømlo kulturhus',
+		municipality: 'Bømlo',
+		sources: [...BOMLO_HOUSE, 'riksteatret-bomlo', 'naeringsrad-bomlo'],
+		evidence: 'The building itself, at Svortland.'
+	},
+	{
+		name: 'Kulturhuset Stord',
+		municipality: 'Stord',
+		sources: ['riksteatret-stord'],
+		evidence: "Riksteatret's name for Stord kulturhus, Hamnegata 1, 5411 Stord."
+	},
+	{
+		name: 'Fitjar Kuturhus',
+		municipality: 'Fitjar',
+		sources: ['detskjer-sunnhordland'],
+		evidence: 'Fitjar kulturhus, as Det skjer misspells it.'
+	},
+
+	// Bømlo sokn. Every name is a church or chapel Kartverket has in Bømlo and nowhere else near.
+	...[
+		'Bremnes kyrkje',
+		'Moster kyrkje',
+		'Bømlo kyrkje',
+		'Lykling kyrkje',
+		'Espevær bedhuskapell',
+		'Finnås bedehus',
+		'Rubbestadneset bedehus',
+		'Moster amfi',
+		'Vetahaugen',
+		'Bømlo bu- og helsesenter'
+	].map((name): VenueMunicipality => ({
+		name,
+		municipality: 'Bømlo',
+		sources: ['bomlo-kyrkja'],
+		evidence: 'A church, chapel or site of Bømlo sokn. Kartverket places the name in Bømlo.'
+	})),
+	{
+		name: 'Bremnes kyrkje',
+		municipality: 'Bømlo',
+		sources: ['detskjer-sunnhordland', ...BOMLO_HOUSE],
+		evidence: 'The church at Svortland, Bømlo — the same name bomlo-kyrkja writes.'
+	},
+
+	// Stord's parishes, and Fitjar's church, which the same calendar carries.
+	...[
+		'Stord kyrkje,Kyrkjestova Fredheim',
+		'Kyrkjestova Fredheim',
+		'Nysæter kyrkjelydssal,Nysæter kyrkje',
+		'Nysæter dåpssakristi,Nysæter kyrkjelydssal,Nysæter kyrkje',
+		'Rommetveit skule, gymsalen',
+		'Huglo bedehuskapell',
+		'Stord kyrkjelege fellesråd'
+	].map((name): VenueMunicipality => ({
+		name,
+		municipality: 'Stord',
+		sources: ['stord-kyrkja'],
+		evidence:
+			'Stord kyrkje and Fredheim in Leirvik; Nysæter, Rommetveit and Huglo are all in Stord per Kartverket.'
+	})),
+	{
+		name: 'Fitjar kyrkje',
+		municipality: 'Fitjar',
+		sources: ['stord-kyrkja'],
+		evidence: 'The parish church at Fitjar.'
+	},
+
+	// DNT Bømlo's walks. Named by where the walk is, not the meeting point (always Svortland skule).
+	...[
+		'Stangervågen, Bømlo',
+		'Folderøy.',
+		'Våge',
+		'Svortland.',
+		'Svortland Mælandsåto t/r.',
+		'Lykling',
+		'Kvarven bedehus.',
+		'Kruneneset - Jodalsvatnet - Erevik.',
+		'Gjæravågen- Ådnanes',
+		'Brømsund rundtur.',
+		'Aga.'
+	].map((name): VenueMunicipality => ({
+		name,
+		municipality: 'Bømlo',
+		sources: ['dnt-bomlo'],
+		evidence:
+			'Kartverket places the walk (or, for "Våge", its route via Lyklingefjellet) in Bømlo only.'
+	})),
+	...['Krakateigen.', 'Heiane', 'Litlabø', 'Barlindedalsvatnet'].map((name): VenueMunicipality => ({
+		name,
+		municipality: 'Stord',
+		sources: ['dnt-bomlo'],
+		evidence:
+			'A Bømlo club walking on Stord: the event titles say "Stord kommune", and Kartverket has Litlabø and Barlindedalsvatnet in Stord.'
+	})),
+
+	// DNT Stord/Fitjar's meeting points in Leirvik.
+	...[
+		'Vabakkjen / Stord',
+		'Vabakken / Stord',
+		'Vabakkjen',
+		'Vabakkjen, 5414 Stord, Norge kl. 10:00',
+		'Vabakken, 5412 Stord, Norge kl.10:00 eller Miljøtunnellen kl 10.10',
+		'Skjersholmane ferjekai / Stord',
+		'Leirvik bedehus Borggata',
+		'Leirvik Bedehus / Borggata 104 / Stord'
+	].map((name): VenueMunicipality => ({
+		name,
+		municipality: 'Stord',
+		sources: ['dnt-stord-fitjar'],
+		evidence: 'A meeting point in Leirvik or at Skjersholmane — the name says Stord.'
+	})),
+
+	// Stages, pubs and halls on Stord.
+	{
+		name: 'ARENA',
+		municipality: 'Stord',
+		sources: ['ticketco-frugard', 'detskjer-sunnhordland'],
+		evidence:
+			'The stage of Bakeriet Frugård in Leirvik (importers/ticketco/src/instances.ts). Det skjer lists the same shows there.'
+	},
+	{
+		name: 'Battery',
+		municipality: 'Stord',
+		sources: ['stord-kulturhus'],
+		evidence:
+			"Helsedirektoratet's serveringsløyve register has Battery in Stord (tillatelse 50823)."
+	},
+	{
+		name: 'Dugnad',
+		municipality: 'Stord',
+		sources: ['stord-kulturhus'],
+		evidence: "Dugnad D in Leirvik — Helsedirektoratet's register, tillatelse 50822."
+	},
+	{
+		name: 'Gruo Pub',
+		municipality: 'Stord',
+		sources: ['detskjer-sunnhordland'],
+		evidence: 'Its events give Sagvågsbrekko 6, which Kartverket puts in Sagvåg, Stord.'
+	},
+	...['Vikjoscenen', 'Torget 10, VikjoScenen', 'Torget_10, VikjoScenen'].map(
+		(name): VenueMunicipality => ({
+			name,
+			municipality: 'Stord',
+			sources: ['hoopla-mono-log', 'detskjer-sunnhordland'],
+			evidence: 'Torget 10 — Kartverket has the only Torget 10 in the region in Leirvik, Stord.'
+		})
+	),
+	{
+		name: 'Horneland Bedehus',
+		municipality: 'Stord',
+		sources: ['detskjer-sunnhordland'],
+		evidence: 'Kartverket has Horneland in Stord only.'
+	},
+	{
+		name: 'Møllebrua / Ådlandsvatnet',
+		municipality: 'Stord',
+		sources: ['detskjer-sunnhordland'],
+		evidence: 'Kartverket has Ådlandsvatnet in Stord only.'
+	},
+	{
+		name: 'Stordhallen',
+		municipality: 'Stord',
+		sources: ['handball-stord-menn', 'handball-stord-kvinner'],
+		evidence: 'The sports hall in Leirvik.'
+	},
+	{
+		name: 'Stord Idrettspark - Nyehallen',
+		municipality: 'Stord',
+		sources: ['detskjer-sunnhordland'],
+		evidence: 'Stord idrettspark at Vikahaugane, Leirvik.'
+	},
+	{
+		name: 'Vikahaugane - Auditoriet Nyehallen',
+		municipality: 'Stord',
+		sources: ['naeringsrad-stord'],
+		evidence: 'Stord idrettspark at Vikahaugane, Leirvik.'
+	},
+	{
+		name: 'Verket, 3. etg - Vabakkjen 6, 5411 Stord',
+		municipality: 'Stord',
+		sources: ['naeringsrad-stord'],
+		evidence: 'The address is in the name.'
+	},
+	...['Stord Hotell - Valhall', 'Stord Hotell - Oseberg', 'Stord Hotel - Gjøa'].map(
+		(name): VenueMunicipality => ({
+			name,
+			municipality: 'Stord',
+			sources: ['naeringsrad-stord'],
+			evidence: 'Meeting rooms of Stord Hotell, in Leirvik.'
+		})
+	),
+
+	// Bømlo.
+	{
+		name: 'Kulleseidkanalen Gjestehamn',
+		municipality: 'Bømlo',
+		sources: ['kulleseidkanalen'],
+		evidence: 'The guest harbour on Kulleseid canal, Bømlo — on the serveringsløyve register.'
+	},
+	...['Husflidstovo', 'Husflidsstovo på Sakseid- Skuleplass vegen 3'].map(
+		(name): VenueMunicipality => ({
+			name,
+			municipality: 'Bømlo',
+			sources: ['husflid-bomlo'],
+			evidence: "Bømlo husflidslag's house at Sakseid, which Kartverket has in Bømlo."
+		})
+	),
+	{
+		name: 'Flow Yogastudio',
+		municipality: 'Bømlo',
+		sources: ['bomlo-aktivitetforalle'],
+		evidence: 'Its events give Hollundsdalen 49, which Kartverket puts in Bremnes, Bømlo.'
 	}
 ];
 
@@ -195,4 +426,23 @@ export function knownVenueMunicipality(
 ): CoveredMunicipality | null {
 	if (!sourceSlug || !venueName) return null;
 	return bySourceAndName.get(key(sourceSlug, venueName)) ?? null;
+}
+
+/**
+ * Where a venue row is, judged from every source that has an event on it.
+ *
+ * A venue row is keyed by slug, not by source, so several calendars can share one — "ARENA" is
+ * written by both Bakeriet Frugård and Det skjer. Sources with no entry for the name say nothing;
+ * the ones that do must all agree. Two answers means the list itself is wrong about a shared row,
+ * and placing it either way would be a guess.
+ */
+export function placedMunicipality(
+	venueName: string,
+	sourceSlugs: readonly (string | null)[]
+): CoveredMunicipality | null {
+	const answers = new Set(
+		sourceSlugs.flatMap((slug) => knownVenueMunicipality(slug, venueName) ?? [])
+	);
+	const [only, ...others] = answers;
+	return only && others.length === 0 ? only : null;
 }
