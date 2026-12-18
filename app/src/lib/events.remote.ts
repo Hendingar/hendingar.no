@@ -22,7 +22,7 @@ import {
 } from '@hendingar/core/datetime';
 // The rail covers exactly as far ahead as a repeating event is worked out. Imported rather than
 // spelled 26 here, so the page cannot promise a horizon the data does not have (ADR 0009).
-import { beerPermitFilter } from './server/pils.ts';
+import { pilsFilter } from './server/pils.ts';
 import { db } from './server/db';
 import { localDayKey } from './calendar.ts';
 import {
@@ -562,15 +562,13 @@ export const listUpcoming = query(z.number().int().min(1).max(60).default(24), a
 
 export const listPils = query(async () => {
 	const now = new Date();
-	const permits = beerPermitFilter();
-	if (!permits) return [];
 
 	const rows = await db()
 		.select(tileColumns)
 		.from(events)
 		.leftJoin(venues, eq(events.venueId, venues.id))
 		.leftJoin(sources, eq(events.sourceId, sources.id))
-		.where(and(listed, notOver(now), permits))
+		.where(and(listed, notOver(now), pilsFilter()))
 		// Order by the same effective instant the grouping uses, so groups stay contiguous.
 		.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
 		.limit(60);
