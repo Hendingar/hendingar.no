@@ -57,7 +57,8 @@ test('every indexable page declares one canonical URL', async ({ request, baseUR
 		'/send-inn',
 		'/ki',
 		'/poppis/hjarta',
-		'/poppis/vist'
+		'/poppis/vist',
+		'/statistikk'
 	];
 
 	for (const path of paths) {

@@ -9,6 +9,7 @@ import {
 	pgTable,
 	primaryKey,
 	serial,
+	smallint,
 	text,
 	timestamp,
 	uniqueIndex
@@ -20,6 +21,7 @@ import { RECURRENCE_FREQUENCIES } from './recurrence.ts';
 import type { Trail } from './trail.ts';
 import type { WeeklyHours } from './weekly-hours.ts';
 import { VERIFICATION_CHECKS, VERIFICATION_VERDICTS } from './verification.ts';
+import { FACETS } from './traffic.ts';
 
 /** Derived from taxonomy.ts — never write this list out by hand. */
 export const categoryEnum = pgEnum('category', CATEGORY_SLUGS);
@@ -709,6 +711,47 @@ export const eventViewDays = pgTable(
 		views: integer('views').notNull().default(0)
 	},
 	(t) => [primaryKey({ columns: [t.eventId, t.day] })]
+);
+
+/**
+ * Page views and new visits per hour, on the Oslo clock. What `/statistikk` draws growth and
+ * "when people come" from.
+ *
+ * Two counters and nothing else — no identifier, no page, no address. A page view is any page a
+ * counted browser renders; a visit is the first of those in a browser session. See traffic.ts for
+ * the whole privacy argument, and why a browser that opted out on /meg is never in here.
+ */
+export const trafficHours = pgTable(
+	'traffic_hours',
+	{
+		/** The calendar day in Europe/Oslo. */
+		day: date('day').notNull(),
+		/** 0–23, Europe/Oslo. */
+		hour: smallint('hour').notNull(),
+		pageViews: integer('page_views').notNull().default(0),
+		visits: integer('visits').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.day, t.hour] })]
+);
+
+/**
+ * New visits per day, counted by ONE coarse property at a time: where from, how long since the
+ * last one, roughly where, and on what size of screen.
+ *
+ * One row per (day, facet, value). A visit adds one to four separate rows, and nothing records that
+ * those four were the same visit — so no combination of properties can ever be read back, and a
+ * table of counts cannot become a table of people. `value` is always one of the closed lists in
+ * traffic.ts; the command refuses anything else.
+ */
+export const trafficFacets = pgTable(
+	'traffic_facets',
+	{
+		day: date('day').notNull(),
+		facet: text('facet', { enum: FACETS }).notNull(),
+		value: text('value').notNull(),
+		visits: integer('visits').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.day, t.facet, t.value] })]
 );
 
 export type EventHeart = typeof eventHearts.$inferSelect;

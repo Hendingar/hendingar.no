@@ -72,7 +72,7 @@
 
 		<ol class="picks__list">
 			{#each picks as pick (pick.eventId)}
-				<li class="pick">
+				<li class="pick" data-category={pick.category}>
 					<!--
 						Poster and title share one stretched link, the way a tile does: the heading
 						stays a heading, the anchor is named by the title rather than by "les meir",

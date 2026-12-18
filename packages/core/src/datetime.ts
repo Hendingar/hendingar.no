@@ -360,6 +360,14 @@ function zoneOffsetMs(instant: Date, timeZone: string): number {
  * transition for times near the boundary.
  */
 /**
+ * Today's calendar date in a zone, as `YYYY-MM-DD` — "what day is it in Oslo", whatever zone the
+ * browser or server is in. `now` is a parameter so tests need no clock.
+ */
+export function todayIn(timeZone: string = DEFAULT_TIME_ZONE, now: number = Date.now()): string {
+	return instantToZonedWallClock(new Date(now), timeZone).date;
+}
+
+/**
  * An instant back to the wall clock somebody would read off a poster, in a given zone.
  *
  * The inverse of `zonedWallClockToInstant`, and needed for the same reason: a form holds a date and

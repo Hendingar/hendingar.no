@@ -83,7 +83,7 @@
 {#each days as day, dayIndex (day.date)}
 	<!-- Each day is its own labelled region, so the date is part of the document structure rather
 	     than a visual grouping a screen reader cannot perceive. -->
-	<section class="day" aria-labelledby={`day-${day.date}`}>
+	<section class="day" aria-labelledby={`day-${day.date}`} data-day-group>
 		{#if headingLevel === 2}
 			<h2 id={`day-${day.date}`} class="display day__h">
 				{@render heading(day)}

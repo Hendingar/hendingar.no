@@ -1,7 +1,7 @@
 # hendingar.no — agent contract
 
 Open-source event aggregation for local communities. Read `README.md` for what this product is and
-[what it deliberately is not](README.md#what-it-does-not-do) — the non-goals are binding, not
+[what it deliberately is not](README.md#what-it-will-never-be) — the non-goals are binding, not
 aspirational.
 
 ## The one command
@@ -142,7 +142,9 @@ app/src/lib/
   content/               copy as named, typed data — not string arrays inside layout code
   styles/brand.css       tokens AND cross-route primitives (.btn, .display--*, .fineprint)
   server/                server-only. Never importable from the client
-  events.remote.ts       the one client↔server boundary
+  events.remote.ts       the listing, search and the front page — the main client↔server boundary
+  calendar.remote.ts     /kalender, the day pages and the weekend pages
+  event.remote.ts        one event: its page, related events, a film's screenings
 app/e2e/                 Playwright specs
 
 app/src/lib/components/submit/   single-use sections owned by `/send-inn`. DescriptionHelp is
@@ -158,10 +160,26 @@ app/src/lib/server/kurator.ts     the nightly selection: candidates, the call, t
                                  is idempotent per day — see ADR 0018 for why that is the whole
                                  security argument
 
+app/src/lib/church-art.ts          the images for church events with no picture — art and
+                                   churches. A row with `licence` MUST be credited wherever shown
+app/src/lib/server/church-art-cache.ts  fetches a painting from Wikimedia ONCE, keeps source and
+                                   renditions (AVIF + WebP) in the poster container. Served by
+                                   /church-art/v1/…; never hotlink Wikimedia — it 429s phones
+app/src/lib/server/church-art-service.ts  the one cache per process (route, share card, warmer).
+                                   Encodes run one at a time, visitors first — the app has 0.25
+                                   vCPU — and `init` in hooks.server.ts warms every rendition
+
 app/src/lib/components/haugen/     the pile on `/haugen`. Pile.svelte is the DOM; the motion is
                                    pile-physics.ts (matter-js, client only, loaded on mount)
 app/src/lib/haugen.remote.ts       the pile, text answers by GET, and the one `command` that may
                                    reach Jev. Cache, budget and fallback: server/pile-answer.ts
+
+app/src/lib/stats.remote.ts        everything /statistikk draws: sums over anonymous counters only
+app/src/lib/traffic.remote.ts      the page-view/visit counter. Counts in buckets, one facet per row,
+                                   never a combination and never an identifier — the argument is in
+                                   packages/core/src/traffic.ts. A new facet value is a change there
+app/src/lib/counting.svelte.ts     the browser side: gates (live host, not automated, /meg switch,
+                                   Global Privacy Control) and the one date it keeps for "returning"
 
 app/src/lib/components/hendingar/  single-use sections owned by `/hendingar`
 app/src/lib/listing-url.ts         filters ↔ URL. The page, the tokens and the suggestions all
@@ -201,6 +219,14 @@ importers/<source>/      one deterministic importer per source, or per *platform
 **Every importer run writes an `ingest_runs` row**, including failures. That table is what
 `/datasamling` renders — the page can only say a source is collected because a run says so. If you
 add an importer, record its runs the same way or it will be invisible when it silently stops.
+
+**An event its source deletes leaves the site with it.** `recordRun` sweeps after every successful
+run: rows the source no longer lists get `removed_upstream_at`, which every listing hides, and the
+mark clears if they come back (`packages/core/src/gone-upstream.ts`). By default a run vouches only
+for the stretch from now to the latest start it saw, which is safe for any read in date order from
+today. If your importer's read is NOT in date order, set `run.sweep = 'off'` and say why; pass the
+external id to `run.reject` whenever you have it, because an anonymous rejection turns the sweep off
+for that run.
 
 **The night as a whole is an `ingest_jobs` row**, written by `pnpm ingest:job` and nothing else:
 await migrations, every importer, expire, consolidate, the kurator — in that order, each a child

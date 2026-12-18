@@ -94,6 +94,17 @@ describe('filterTokens', () => {
 		expect(stad.removeHref).toBe('/hendingar?q=jul&kategori=musikk');
 	});
 
+	it('names the area, not its slug, and keeps the rest when it comes off', () => {
+		const tokens = filterTokens({ kategori: 'kino', kommune: 'bomlo' }, labels);
+		const kommune = tokens.find((t) => t.key === 'kommune')!;
+		expect(kommune.label).toBe('Bømlo');
+		expect(kommune.kind).toBe('Kommune');
+		expect(kommune.removeHref).toBe('/hendingar?kategori=kino');
+		expect(listingHref({ kommune: 'bomlo', kategori: 'kino' })).toBe(
+			'/hendingar?kategori=kino&kommune=bomlo'
+		);
+	});
+
 	it('does not make a token out of the free text', () => {
 		// The query lives in the input itself, where it can be edited. A token for it would be a
 		// second, read-only copy of something already on screen.
