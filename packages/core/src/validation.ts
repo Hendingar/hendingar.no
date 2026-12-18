@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isCalendarDate, isIsoWeek } from './datetime.ts';
-import { CATEGORY_SLUGS } from './taxonomy.ts';
+import { CATEGORY_SLUGS, MAX_EVENT_CATEGORIES } from './taxonomy.ts';
 import { VERIFICATION_VERDICTS } from './verification.ts';
 import { RECURRENCE_FREQUENCIES, WEEKDAYS } from './recurrence.ts';
 import { searchTermSchema } from './search.ts';
@@ -29,6 +29,7 @@ export const clientIdSchema = z
  */
 
 export const categorySchema = z.enum(CATEGORY_SLUGS);
+export const categoriesSchema = z.array(categorySchema).max(MAX_EVENT_CATEGORIES);
 
 /**
  * A URL we are willing to put behind an anchor.
@@ -86,6 +87,7 @@ export const eventSubmissionSchema = z
 		title: z.string().trim().min(3).max(200),
 		description: z.string().trim().max(5000).optional(),
 		category: categorySchema,
+		categories: categoriesSchema.optional(),
 		startsAt: isoWithOffset,
 		endsAt: isoWithOffset.optional(),
 		venueName: z.string().trim().min(2).max(200),
@@ -283,6 +285,8 @@ export const extractedEventSchema = z.object({
 	title: z.string().nullable(),
 	description: z.string().nullable(),
 	category: categorySchema.nullable(),
+	/** Every category clearly stated on the poster or page, primary first (optional). */
+	categories: z.array(categorySchema).default([]),
 	/** Local date at the venue, YYYY-MM-DD. Not an instant — a poster has no timezone. */
 	date: z
 		.string()
@@ -549,6 +553,12 @@ export const eventFormSchema = z
 		title: z.string().trim().min(3).max(200),
 		description: z.string().trim().max(5000).optional(),
 		category: categorySchema,
+		/** Optional extra categories (up to `MAX_EVENT_CATEGORIES - 1`) posted from checkboxes. */
+		extraCategories: z
+			.array(categorySchema)
+			.max(MAX_EVENT_CATEGORIES - 1, 'vel høgst tre kategoriar til saman')
+			.optional()
+			.default([]),
 		date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'dato må vere ÅÅÅÅ-MM-DD'),
 		startTime: z.string().regex(/^\d{2}:\d{2}$/, 'klokkeslett må vere TT:MM'),
 		endTime: z

@@ -2,6 +2,7 @@
 	import { areaOf } from '@hendingar/core/area';
 	import { formatEventTime } from '@hendingar/core/datetime';
 	import { eventPath } from '@hendingar/core/slug';
+	import { eventCategories } from '@hendingar/core/taxonomy';
 	import EventThumb from './EventThumb.svelte';
 	import type { WeekendPick } from '../server/kurator';
 
@@ -73,7 +74,12 @@
 
 		<ol class="picks__list">
 			{#each picks as pick (pick.eventId)}
-				<li class="pick" data-category={pick.category} data-area={areaOf(pick.municipality)?.slug}>
+				{@const pickCategories = eventCategories(pick.category, pick.categories)}
+				<li
+					class="pick"
+					data-category={pickCategories.join(' ')}
+					data-area={areaOf(pick.municipality)?.slug}
+				>
 					<!--
 						Poster and title share one stretched link, the way a tile does: the heading
 						stays a heading, the anchor is named by the title rather than by "les meir",
@@ -92,7 +98,7 @@
 								posterSrcset={pick.posterSrcset}
 								trail={pick.trail}
 								title={pick.title}
-								category={pick.category}
+								category={pickCategories}
 								sourceSlugs={pick.sourceSlugs}
 								sizes={SIZES}
 							/>

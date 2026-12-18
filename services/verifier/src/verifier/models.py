@@ -243,6 +243,7 @@ class VerifyRequest(BaseModel):
     title: str
     description: str | None = None
     category: CategorySlug
+    categories: list[CategorySlug] = Field(default_factory=list)
     starts_at: str
     ends_at: str | None = None
     venue_name: str | None = None
@@ -313,6 +314,7 @@ class CuratorCandidate(BaseModel):
     title: str
     description: str | None = None
     category: CategorySlug
+    categories: list[CategorySlug] = Field(default_factory=list)
     starts_at: str
     venue_name: str | None = None
     municipality: str | None = None
@@ -467,6 +469,7 @@ class ImproveRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     category: CategorySlug
+    categories: list[CategorySlug] = Field(default_factory=list)
     starts_at: str
     ends_at: str | None = None
     venue_name: str | None = None
@@ -530,6 +533,7 @@ class AppealRequest(BaseModel):
     title: str
     description: str | None = None
     category: CategorySlug
+    categories: list[CategorySlug] = Field(default_factory=list)
     starts_at: str
     venue_name: str | None = None
     municipality: str | None = None

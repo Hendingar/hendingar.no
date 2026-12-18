@@ -58,7 +58,17 @@ describe('toPublicEvent', () => {
 		expect(event.url).toBe('https://hendingar.no/hending/133-pokemontreff-i-biblioteket');
 		expect(event.icsUrl).toBe(`${event.url}/kalender.ics`);
 		expect(event.sources).toEqual([{ slug: 'mec-bomlo-bibliotek', name: 'Bømlo folkebibliotek' }]);
+		expect(event.categories).toEqual(['kurs']);
+		expect(event.categoryLabels).toEqual(['Kurs']);
 		expect(publicEventSchema.parse(event)).toEqual(event);
+
+		const multi = toPublicEvent(
+			{ ...row, category: 'kyrkjeliv', categories: ['kyrkjeliv', 'musikk'] },
+			ORIGIN
+		);
+		expect(multi.category).toBe('kyrkjeliv');
+		expect(multi.categories).toEqual(['kyrkjeliv', 'musikk']);
+		expect(multi.categoryLabels).toEqual(['Kyrkjeliv', 'Musikk']);
 	});
 
 	it("writes the venue's own offset and wall clock, not UTC", () => {

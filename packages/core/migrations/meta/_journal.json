@@ -239,6 +239,13 @@
       "when": 1797598894408,
       "tag": "0033_icy_scalphunter",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797601269873,
+      "tag": "0034_kind_midnight",
+      "breakpoints": true
     }
   ]
 }

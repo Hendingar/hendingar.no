@@ -114,6 +114,7 @@ export async function ingestInstance(
 				title: mapped.title,
 				description: mapped.description,
 				category: mapped.category,
+				categories: mapped.categories,
 				startsAt: mapped.startsAt,
 				endsAt: mapped.endsAt,
 				venueId: await venueIdFor(db, mapped, instance),

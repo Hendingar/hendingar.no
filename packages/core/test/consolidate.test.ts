@@ -4,7 +4,9 @@ import {
 	comparePair,
 	filledCategory,
 	groupDuplicates,
+	keepKnownCategories,
 	keepKnownCategory,
+	mergedCategories,
 	type Candidate
 } from '../src/consolidate.ts';
 
@@ -338,6 +340,27 @@ describe('keepKnownCategory', () => {
 		expect(keepKnownCategory('kino', 'musikk')).toBe('musikk');
 		expect(keepKnownCategory('anna', 'kino')).toBe('kino');
 		expect(keepKnownCategory('anna', 'anna')).toBe('anna');
+	});
+});
+
+describe('mergedCategories & keepKnownCategories', () => {
+	it('unions specific categories across duplicates and drops anna', () => {
+		expect(mergedCategories('anna', ['anna'], [['musikk'], ['festival']])).toEqual([
+			'musikk',
+			'festival'
+		]);
+		expect(mergedCategories('stand-up', ['stand-up'], [['show']])).toEqual(['stand-up', 'show']);
+	});
+
+	it('returns null when the canonical stored list already holds the merged result', () => {
+		expect(mergedCategories('musikk', ['musikk', 'festival'], [['festival']])).toBeNull();
+		// Backfills a legacy empty `categories` column even when no duplicate adds a new slug.
+		expect(mergedCategories('musikk', [], [['musikk']])).toEqual(['musikk']);
+	});
+
+	it('keeps multi-category lists when an untagged source re-imports anna', () => {
+		expect(keepKnownCategories(['musikk', 'festival'], ['anna'])).toEqual(['musikk', 'festival']);
+		expect(keepKnownCategories(['anna'], ['musikk', 'kyrkjeliv'])).toEqual(['musikk', 'kyrkjeliv']);
 	});
 });
 

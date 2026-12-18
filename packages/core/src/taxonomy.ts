@@ -64,3 +64,44 @@ export function categoryLabel(slug: CategorySlug): string {
 export const CATEGORIES: ReadonlyArray<{ slug: CategorySlug; label: string }> = CATEGORY_SLUGS.map(
 	(slug) => ({ slug, label: CATEGORY_LABELS[slug] })
 );
+
+/**
+ * Cap per event so a card, an event page and a submission form stay focused on what the event
+ * actually is rather than turning into a tag cloud.
+ */
+export const MAX_EVENT_CATEGORIES = 3;
+
+/**
+ * Deduplicate and cap an event's categories, keeping the primary first.
+ *
+ * `anna` means "no specific category stated", never an extra tag alongside a real one — so
+ * `('musikk', ['anna'])` and `('anna', ['musikk'])` both resolve to `['musikk']`, and `['anna']`
+ * survives only when nothing more specific was given.
+ */
+export function normaliseCategories(
+	primary: CategorySlug,
+	extra?: readonly CategorySlug[] | null
+): CategorySlug[] {
+	const unique: CategorySlug[] = [];
+	for (const slug of [primary, ...(extra ?? [])]) {
+		if (!unique.includes(slug)) unique.push(slug);
+	}
+	const specific = unique.filter((slug) => slug !== 'anna');
+	return (specific.length > 0 ? specific : (['anna'] as const)).slice(0, MAX_EVENT_CATEGORIES);
+}
+
+/**
+ * The effective categories of a stored row.
+ *
+ * `events.categories` was added additively with `DEFAULT '{}'` (ADR 0010), so rows written before
+ * the column existed — or by the previous revision during rollout — carry an empty array alongside
+ * their `category`. Falling back to `[category]` here means no reader ever sees an event with zero
+ * categories.
+ */
+export function eventCategories(
+	category: CategorySlug,
+	categories?: readonly CategorySlug[] | null
+): CategorySlug[] {
+	if (!categories || categories.length === 0) return [category];
+	return normaliseCategories(category, categories);
+}

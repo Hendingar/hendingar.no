@@ -1,6 +1,6 @@
 import { zonedWallClockToInstant } from '@hendingar/core/datetime';
 import { classifyEventKind } from '@hendingar/core/standing';
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { Weekday } from '@hendingar/core/recurrence';
 import {
 	weeklyHoursSchema,
@@ -70,17 +70,25 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	digitalt: 'hobby'
 };
 
-export function mapCategory(
+export function mapCategories(
 	filterIds: readonly string[],
 	vocabulary: FilterVocabulary
-): CategorySlug {
+): CategorySlug[] {
+	const hits: CategorySlug[] = [];
 	for (const id of filterIds) {
 		const filter = vocabulary.get(id);
 		if (filter?.type !== 'category') continue;
 		const hit = CATEGORY_BY_NAME[filter.name.trim().toLowerCase()];
-		if (hit) return hit;
+		if (hit) hits.push(hit);
 	}
-	return 'anna';
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
+export function mapCategory(
+	filterIds: readonly string[],
+	vocabulary: FilterVocabulary
+): CategorySlug {
+	return mapCategories(filterIds, vocabulary)[0]!;
 }
 
 /**
@@ -205,6 +213,7 @@ export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -401,11 +410,13 @@ export function mapEvent(
 	const poster = usable ? safeUrl(orNull(usable.upload_url), site.origin) : null;
 
 	const filterIds = (input.event_filter_ids ?? []).map(String);
+	const categories = mapCategories(filterIds, vocabulary);
 
 	return {
 		externalId,
 		title,
-		category: mapCategory(filterIds, vocabulary),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

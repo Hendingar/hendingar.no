@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { events, organizers, venues } from '@hendingar/core/schema';
-import { categoryLabel } from '@hendingar/core/taxonomy';
+import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 import { COMPARE_MAX_EVENTS, type PileScore } from '@hendingar/core/validation';
 import { AnswerCache, Budget, answer, type PileAnswer, type PileCandidate } from './pile-answer.ts';
 import { db } from './db';
@@ -62,6 +62,7 @@ export async function pileEvents() {
 			id: events.id,
 			title: events.title,
 			category: events.category,
+			categories: events.categories,
 			description: events.description,
 			startsAt: events.startsAt,
 			venueName: venueLabelSql,
@@ -101,7 +102,7 @@ export function candidateOf(event: PileEvent): PileCandidate {
 	return {
 		id: event.id,
 		title: event.title,
-		categoryLabel: categoryLabel(event.category),
+		categoryLabel: eventCategories(event.category, event.categories).map(categoryLabel).join(', '),
 		when: whenWords(event.localDate, event.localHour),
 		venueName: event.venueName,
 		municipality: event.municipality,

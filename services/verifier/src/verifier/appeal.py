@@ -97,9 +97,10 @@ def juror_by_id(juror_id: str) -> Juror | None:
 
 
 def _prompt(request: AppealRequest) -> str:
+    categories = ", ".join(request.categories or [request.category])
     case = [
         f"Tittel: {request.title}",
-        f"Kategori: {request.category}",
+        f"Kategori: {categories}",
         f"Startar: {request.starts_at}",
         f"Stad: {request.venue_name or '(ikkje oppgitt)'}",
         f"Kommune: {request.municipality or '(ikkje oppgitt)'}",

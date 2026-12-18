@@ -8,7 +8,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { createDb } from '../src/db.ts';
 import { events, ingestRuns, organizers, sources, venues } from '../src/schema.ts';
-import type { CategorySlug } from '../src/taxonomy.ts';
+import { normaliseCategories, type CategorySlug } from '../src/taxonomy.ts';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -196,21 +196,26 @@ const filler = (
 	day: number,
 	hour: number,
 	venueId: number,
-	poster = false
-) => ({
-	sourceId: source.id,
-	externalId,
-	title,
-	category,
-	startsAt: daysFromNow(day, hour),
-	endsAt: daysFromNow(day, hour + 2),
-	venueId,
-	status: 'published' as const,
-	posterUrl: poster ? POSTER : null
-});
+	poster = false,
+	extraCategories: readonly CategorySlug[] = []
+) => {
+	const categories = normaliseCategories(category, extraCategories);
+	return {
+		sourceId: source.id,
+		externalId,
+		title,
+		category: categories[0]!,
+		categories,
+		startsAt: daysFromNow(day, hour),
+		endsAt: daysFromNow(day, hour + 2),
+		venueId,
+		status: 'published' as const,
+		posterUrl: poster ? POSTER : null
+	};
+};
 
 const fillerEvents = [
-	filler('seed-5', 'Songkveld i Stord kyrkje', 'kyrkjeliv', 1, 19, venue.id, true),
+	filler('seed-5', 'Songkveld i Stord kyrkje', 'kyrkjeliv', 1, 19, venue.id, true, ['musikk']),
 	filler('seed-6', 'Fjordcup: finaledag', 'sport', 1, 12, venue.id),
 	filler('seed-7', 'Bokbad med Åsta Nordmark', 'litteratur', 2, 18, venue.id, true),
 	filler('seed-8', 'Folkedans på kaien', 'dans', 2, 20, venue.id),
@@ -439,7 +444,8 @@ await db
 			sourceId: library.id,
 			externalId: 'seed-dup-b',
 			title: 'Bård Tufte Johansen — Prøver å være positiv (18 år)',
-			category: 'stand-up',
+			category: 'show',
+			categories: ['show'],
 			startsAt: duplicateStart,
 			endsAt: daysFromNow(6, 22),
 			venueId: libraryVenue.id,

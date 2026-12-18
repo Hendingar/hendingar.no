@@ -140,6 +140,21 @@ class TestTheRules:
 
         assert [p.event_id for p in selection.picks] == [1, 9]
 
+    async def test_overlapping_secondary_categories_also_count_as_one_kind(self):
+        first = _candidate(1, "festival").model_copy(update={"categories": ["festival", "musikk"]})
+        second = _candidate(2, "musikk").model_copy(update={"categories": ["musikk"]})
+        third = _candidate(3, "teater").model_copy(update={"categories": ["teater"]})
+        fourth = _candidate(4, "sport").model_copy(update={"categories": ["sport"]})
+        fake = FakeOpenAI(
+            _draft((1, "Festival."), (2, "Konsert."), (3, "Teater.")),
+            _review((1, True, ""), (2, True, ""), (3, True, "")),
+        )
+        selection = await curate(
+            factory_for(fake), CuratorRequest(candidates=[first, second, third, fourth])
+        )
+
+        assert [p.event_id for p in selection.picks] == [1, 3]
+
     async def test_the_same_event_twice_is_once(self):
         fake = FakeOpenAI(
             _draft((1, "Grunn."), (1, "Same igjen.")),

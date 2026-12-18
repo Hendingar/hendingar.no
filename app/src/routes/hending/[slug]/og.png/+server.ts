@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { formatEventTime } from '@hendingar/core/datetime';
 import { events, venues } from '@hendingar/core/schema';
 import { eventIdFromParam } from '@hendingar/core/slug';
-import { categoryLabel } from '@hendingar/core/taxonomy';
+import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 import { artworkCredit, artworkMaker, churchImageFor } from '../../../../lib/church-art.ts';
 import { churchArtForCard } from '../../../../lib/server/church-art-service.ts';
 import { enforce } from '../../../../lib/server/limits.ts';
@@ -27,6 +27,7 @@ export const GET: RequestHandler = async (event) => {
 		.select({
 			title: events.title,
 			category: events.category,
+			categories: events.categories,
 			startsAt: events.startsAt,
 			posterUrl: events.posterUrl,
 			posterRightsVerified: events.posterRightsVerified,
@@ -47,12 +48,13 @@ export const GET: RequestHandler = async (event) => {
 	 * The church painting the page shows in place of a poster, so a shared link carries the same
 	 * picture the page does. Only where the page shows it: an event with a poster of its own.
 	 */
-	const painting = row.posterUrl ? null : churchImageFor(id, row.category);
+	const categories = eventCategories(row.category, row.categories);
+	const painting = row.posterUrl ? null : churchImageFor(id, categories);
 	const verifiedPoster = row.posterRightsVerified ? row.posterUrl : null;
 	const cacheKey = JSON.stringify([
 		id,
 		row.title,
-		row.category,
+		categories,
 		row.startsAt.toISOString(),
 		row.venueName,
 		row.venueMunicipality,

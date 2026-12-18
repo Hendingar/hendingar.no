@@ -1,4 +1,4 @@
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import { plainText } from '@hendingar/core/text';
 import { MEDIA_BASE, eventUrl, type CheckinInstance, type UpstreamEvent } from './api.ts';
 import { slugifyVenue } from '@hendingar/core/slug';
@@ -60,24 +60,30 @@ const CATEGORY_BY_TOPIC: Record<string, CategorySlug> = {
  */
 const GENERIC_TOPICS = new Set(['kulturarrangement', 'arrangement', 'annet', 'anna', 'diverse']);
 
-export function mapCategory(topics: readonly (string | null | undefined)[]): CategorySlug {
+export function mapCategories(topics: readonly (string | null | undefined)[]): CategorySlug[] {
 	const named = topics
 		.map((t) => t?.trim().toLowerCase())
 		.filter((t): t is string => Boolean(t && t.length > 0));
 
+	const hits: CategorySlug[] = [];
 	for (const topic of named) {
 		if (GENERIC_TOPICS.has(topic)) continue;
 		const hit = CATEGORY_BY_TOPIC[topic];
-		if (hit) return hit;
+		if (hit) hits.push(hit);
 	}
 	// A generic topic is still better evidence than nothing, but it only ever means 'anna'.
-	return 'anna';
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
+export function mapCategory(topics: readonly (string | null | undefined)[]): CategorySlug {
+	return mapCategories(topics)[0]!;
 }
 
 export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -170,12 +176,14 @@ export function mapEvent(
 	const venueName = rawVenue || instance.venueFallback;
 
 	const topics = (input.topicEvent ?? []).map((t) => t?.topic?.name);
+	const categories = mapCategories(topics);
 	const poster = posterFrom(input.imageUrl);
 
 	return {
 		externalId,
 		title,
-		category: mapCategory(topics),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

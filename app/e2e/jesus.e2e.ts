@@ -65,6 +65,15 @@ test('asking for church events by name shows them even with Jesus off', async ({
 	await expect(churchTile(page)).toBeVisible();
 });
 
+test('a multi-category church event stays hidden under its other category when Jesus is off', async ({
+	page
+}) => {
+	await page.addInitScript(() => localStorage.setItem('hendingar:jesus', 'av'));
+	await page.goto('/hendingar?kategori=musikk');
+	await expect(churchTile(page)).toBeHidden();
+	await expect(page.locator('article.tile', { hasText: 'Konsert på Den Blå Time' })).toBeVisible();
+});
+
 test('the event’s own page still opens with Jesus off', async ({ page }) => {
 	await page.goto('/hendingar');
 	const href = await churchTile(page).locator('a.tile__link').getAttribute('href');

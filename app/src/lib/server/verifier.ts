@@ -182,6 +182,7 @@ export type EventFields = {
 	title: string;
 	description?: string | null;
 	category: CategorySlug;
+	categories?: readonly CategorySlug[] | null;
 	startsAt: string;
 	endsAt?: string | null;
 	venueName?: string | null;
@@ -195,6 +196,7 @@ function wireEvent(event: EventFields) {
 		title: event.title,
 		description: event.description ?? null,
 		category: event.category,
+		categories: event.categories ? [...event.categories] : [event.category],
 		starts_at: event.startsAt,
 		ends_at: event.endsAt ?? null,
 		venue_name: event.venueName ?? null,
@@ -442,6 +444,7 @@ export async function curateWeekend(candidates: CuratorCandidate[]): Promise<Cur
 				title: c.title,
 				description: c.description ?? null,
 				category: c.category,
+				categories: c.categories ? [...c.categories] : [c.category],
 				starts_at: c.startsAt,
 				venue_name: c.venueName ?? null,
 				municipality: c.municipality ?? null,
@@ -538,6 +541,7 @@ export type CuratorCandidate = {
 	title: string;
 	description: string | null;
 	category: CategorySlug;
+	categories?: readonly CategorySlug[] | null;
 	startsAt: string;
 	venueName: string | null;
 	municipality: string | null;
@@ -549,6 +553,7 @@ export type VerifyInput = {
 	title: string;
 	description?: string | null;
 	category: CategorySlug;
+	categories?: readonly CategorySlug[] | null;
 	startsAt: string;
 	endsAt?: string | null;
 	venueName?: string | null;
@@ -652,6 +657,7 @@ export type AppealInput = {
 	title: string;
 	description: string | null;
 	category: CategorySlug;
+	categories?: readonly CategorySlug[] | null;
 	startsAt: string;
 	venueName: string | null;
 	municipality: string | null;

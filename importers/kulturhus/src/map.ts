@@ -1,5 +1,5 @@
 import { zonedWallClockToInstant } from '@hendingar/core/datetime';
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { KulturhusInstance, UpstreamEvent, UpstreamTicket } from './api.ts';
 import { venueSlugFor } from '@hendingar/core/venue-aliases';
 
@@ -75,16 +75,32 @@ const CATEGORY_BY_NAME: Record<string, CategorySlug> = {
 	kyrkjeliv: 'kyrkjeliv'
 };
 
-export function mapCategory(name: string | null | undefined): CategorySlug {
+/** Secondary categories implied by compound venue headings (`musikal`, `teater/revy`, …). */
+const EXTRA_CATEGORIES_BY_NAME: Partial<Record<string, readonly CategorySlug[]>> = {
+	musikal: ['musikk'],
+	'teater/revy': ['show'],
+	'foredrag/konferanser': ['konferanse'],
+	falturiltu: ['litteratur'],
+	teaterfestival: ['teater']
+};
+
+export function mapCategories(name: string | null | undefined): CategorySlug[] {
 	const key = name?.trim().toLowerCase();
-	if (!key) return 'anna';
-	return CATEGORY_BY_NAME[key] ?? 'anna';
+	if (!key) return ['anna'];
+	const primary = CATEGORY_BY_NAME[key];
+	if (!primary) return ['anna'];
+	return normaliseCategories(primary, EXTRA_CATEGORIES_BY_NAME[key]);
+}
+
+export function mapCategory(name: string | null | undefined): CategorySlug {
+	return mapCategories(name)[0]!;
 }
 
 export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -243,10 +259,14 @@ export function mapTicket(
 	const venueName = ticket.location?.trim() || instance.venueFallback;
 	const poster = posterFrom(parent.image);
 
+	const categories =
+		parent.type === 'movie' ? mapCategories('kino') : mapCategories(parent.category);
+
 	return {
 		externalId,
 		title,
-		category: parent.type === 'movie' ? mapCategory('kino') : mapCategory(parent.category),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

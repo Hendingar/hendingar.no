@@ -1,5 +1,5 @@
 import { zonedWallClockToInstant } from '@hendingar/core/datetime';
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { UpstreamCategory, UpstreamEvent, UpstreamImage } from './api.ts';
 import type { TecInstance } from './instances.ts';
 import { fromParts, type ParsedAddress } from '@hendingar/core/address';
@@ -192,17 +192,28 @@ function termForms(term: UpstreamCategory): string[] {
 	return forms;
 }
 
+export function mapCategories(
+	categories: readonly UpstreamCategory[] | null | undefined,
+	fallback: CategorySlug
+): CategorySlug[] {
+	const forms = (categories ?? []).flatMap(termForms);
+	const hits: CategorySlug[] = [];
+	for (const rule of CATEGORY_RULES) {
+		for (const form of forms) {
+			if (rule.stems.some((stem) => carriesStem(form, stem))) {
+				hits.push(rule.category);
+				break;
+			}
+		}
+	}
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : [fallback];
+}
+
 export function mapCategory(
 	categories: readonly UpstreamCategory[] | null | undefined,
 	fallback: CategorySlug
 ): CategorySlug {
-	const forms = (categories ?? []).flatMap(termForms);
-	for (const rule of CATEGORY_RULES) {
-		for (const form of forms) {
-			if (rule.stems.some((stem) => carriesStem(form, stem))) return rule.category;
-		}
-	}
-	return fallback;
+	return mapCategories(categories, fallback)[0]!;
 }
 
 /* -------------------------------------------------------------------------------------------- */
@@ -287,6 +298,7 @@ export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -364,10 +376,13 @@ export function mapEvent(input: UpstreamEvent, instance: TecInstance): MappedEve
 
 	const image = imageOf(input);
 
+	const categories = mapCategories(input.categories, instance.defaultCategory);
+
 	return {
 		externalId,
 		title,
-		category: mapCategory(input.categories, instance.defaultCategory),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { categoryLabel } from '@hendingar/core/taxonomy';
+	import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 	import { eventPath } from '@hendingar/core/slug';
 	import { formatEventClock, formatStartsIn, machineDateTime } from '@hendingar/core/datetime';
 	import EventThumb from './EventThumb.svelte';
@@ -108,7 +108,8 @@
 	 * Wider than `cinema` on purpose: the frame is about what the event is, the "alle tider" link
 	 * about whether there is a programme page to send people to.
 	 */
-	const film = $derived(cinema || event.category === 'kino');
+	const categories = $derived(eventCategories(event.category, event.categories));
+	const film = $derived(cinema || categories.includes('kino'));
 
 	/*
 	 * Stord or Bømlo, as a chip that filters the listing to it.
@@ -138,7 +139,7 @@
 <article
 	class={['tile card-shell frame', kit]}
 	class:tile--featured={featured}
-	data-category={event.category}
+	data-category={categories.join(' ')}
 	data-area={area?.slug}
 >
 	{#snippet thumb()}
@@ -148,7 +149,7 @@
 			posterSrcset={event.posterSrcset}
 			trail={event.trail}
 			title={event.title}
-			category={event.category}
+			category={categories}
 			sourceSlugs={(event.sourceMarks ?? []).map((m) => m.slug)}
 		/>
 	{/snippet}
@@ -170,7 +171,7 @@
 				</time>
 			</span>
 			<span class="label"
-				><span class="visually-hidden">Kategori: </span>{categoryLabel(event.category)}</span
+				><span class="visually-hidden">Kategori: </span>{categoryLabel(categories[0]!)}</span
 			>
 			{#if repeats}
 				<span class="tile__count">{occurrences.length}&nbsp;tider</span>

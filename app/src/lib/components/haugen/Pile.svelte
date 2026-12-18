@@ -17,7 +17,7 @@
 	import { page } from '$app/state';
 	import { formatEventTime } from '@hendingar/core/datetime';
 	import { eventPath } from '@hendingar/core/slug';
-	import { categoryLabel } from '@hendingar/core/taxonomy';
+	import { categoryLabel, eventCategories } from '@hendingar/core/taxonomy';
 	import EventThumb from '../EventThumb.svelte';
 	import { FLOAT, SINK, buoyancy, type PileMode, type Scores } from '../../haugen.ts';
 	import { BallStage, PileWorld, ballSizing, ballVariance } from '../../pile-physics.ts';
@@ -291,7 +291,7 @@
 							posterSrcset={ball.posterSrcset}
 							trail={ball.trail}
 							title={ball.title}
-							category={ball.category}
+							category={eventCategories(ball.category, ball.categories)}
 							sourceSlugs={ball.sourceSlugs}
 							sizes="7rem"
 						/>
@@ -326,7 +326,7 @@
 			</p>
 			{#if c.blurb}<p class="card__blurb">{c.blurb}</p>{/if}
 			<p class="card__foot">
-				<span>{categoryLabel(c.category)}</span>
+				<span>{eventCategories(c.category, c.categories).map(categoryLabel).join(' · ')}</span>
 				{#if showScores && score !== undefined}<span class="card__score"
 						>{Math.round(score * 100)} % sikker</span
 					>{/if}

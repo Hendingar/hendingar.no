@@ -3,6 +3,7 @@ import type { AnyColumn, SQL } from 'drizzle-orm';
 import { events, organizers, sources, venues } from '@hendingar/core/schema';
 import { stillListedUpstream } from '@hendingar/core/gone-upstream';
 import { hasSearch, likePattern, searchTokens } from '@hendingar/core/search';
+import type { CategorySlug } from '@hendingar/core/taxonomy';
 import { venueLabelSql } from './venue-label.ts';
 
 /*
@@ -79,6 +80,19 @@ export function weeklyListed(now: Date) {
 /** Not already over. A concert that started an hour ago and is still running belongs to today. */
 export function notOver(now: Date | SQL) {
 	return or(gte(events.startsAt, now), gte(events.endsAt, now));
+}
+
+/**
+ * Every category a row carries in SQL, falling back to `[events.category]` on legacy rows whose
+ * additive `events.categories` column is still `{}` (ADR 0010).
+ */
+export const effectiveCategoriesSql = sql<CategorySlug[]>`
+	case when cardinality(${events.categories}) = 0 then array[${events.category}] else ${events.categories} end
+`;
+
+/** Matches an event whether `category` is its primary slug or one of its secondary slugs. */
+export function matchesCategory(category: CategorySlug) {
+	return or(eq(events.category, category), sql`${category}::category = any(${events.categories})`);
 }
 
 /**
@@ -180,6 +194,7 @@ export const tileColumns = {
 	id: events.id,
 	title: events.title,
 	category: events.category,
+	categories: events.categories,
 	startsAt: events.startsAt,
 	endsAt: events.endsAt,
 	venueName: venueLabelSql,

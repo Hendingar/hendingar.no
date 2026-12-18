@@ -330,10 +330,11 @@ def _case(request: VerifyRequest) -> str:
     that each named a different subset of it is how `coverage` came to be missing in the first
     place — nothing compared the place to anything because no prompt carried it.
     """
+    categories = ", ".join(request.categories or [request.category])
     return fenced(
         "INNSENDING",
         f"Tittel: {request.title}\n"
-        f"Kategori: {request.category}\n"
+        f"Kategori: {categories}\n"
         f"Skildring: {request.description or '(ingen)'}\n"
         f"Stad: {request.venue_name or '(ukjend)'}, {request.municipality or '(ukjend kommune)'}\n"
         f"Arrangør: {request.organizer_name or '(ukjend)'}\n"

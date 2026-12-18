@@ -3168,14 +3168,23 @@ const ARTWORKS: readonly ChurchImage[] = [
  * listing; with over 200 images and a handful of church events on a page, two tiles sharing a painting
  * is rare and harmless.
  */
-export function artworkFor(id: number, category: string, origin = ''): Artwork | null {
+export function artworkFor(
+	id: number,
+	category: string | readonly string[],
+	origin = ''
+): Artwork | null {
 	const painting = churchImageFor(id, category);
 	return painting ? resolve(painting, origin) : null;
 }
 
 /** The table row behind `artworkFor`, for the server code that needs the picture itself. */
-export function churchImageFor(id: number, category: string): ChurchImage | null {
-	if (category !== 'kyrkjeliv') return null;
+export function churchImageFor(
+	id: number,
+	category: string | readonly string[]
+): ChurchImage | null {
+	const isChurch =
+		typeof category === 'string' ? category === 'kyrkjeliv' : category.includes('kyrkjeliv');
+	if (!isChurch) return null;
 	if (!Number.isInteger(id) || id < 0) return null;
 	return ARTWORKS[id % ARTWORKS.length] ?? null;
 }

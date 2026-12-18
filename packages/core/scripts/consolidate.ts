@@ -11,12 +11,13 @@ import { createDb } from '../src/db.ts';
 import {
 	DUPLICATE_WINDOW_MS,
 	comparePair,
-	filledCategory,
 	groupDuplicates,
+	mergedCategories,
 	type Candidate
 } from '../src/consolidate.ts';
 import { events, sources, venues } from '../src/schema.ts';
 import { stillListedUpstream } from '../src/gone-upstream.ts';
+import { eventCategories } from '../src/taxonomy.ts';
 import { placedMunicipality } from '../src/venue-municipalities.ts';
 
 const url = process.env.DATABASE_URL;
@@ -44,6 +45,7 @@ const rows = await db
 		sourceSlug: sources.slug,
 		title: events.title,
 		category: events.category,
+		categories: events.categories,
 		startsAt: events.startsAt,
 		venueName: venues.name
 	})
@@ -186,24 +188,35 @@ for (const group of groups) {
 }
 
 /*
- * A canonical that says `anna` takes the category its duplicates agree on. See `filledCategory`:
- * the canonical is whoever reported first, which is not always whoever knew what the event is.
+ * Merge specific categories across each duplicate group, and backfill empty `categories` arrays on
+ * rows predating the column.
  */
+const rowById = new Map(rows.map((r) => [r.id, r]));
 let filled = 0;
 for (const group of groups) {
-	const categoryOf = (id: number) => rows.find((r) => r.id === id)?.category;
-	const canonical = categoryOf(group.canonicalId);
+	const canonical = rowById.get(group.canonicalId);
 	if (!canonical) continue;
-	const better = filledCategory(
-		canonical,
-		group.duplicateIds.map(categoryOf).filter((c) => c !== undefined)
-	);
-	if (!better) continue;
-	await db.update(events).set({ category: better }).where(eq(events.id, group.canonicalId));
+	const duplicateCats = group.duplicateIds
+		.map((id) => rowById.get(id))
+		.filter((r) => r !== undefined)
+		.map((r) => eventCategories(r.category, r.categories));
+	const merged = mergedCategories(canonical.category, canonical.categories, duplicateCats);
+	if (!merged) continue;
+	await db
+		.update(events)
+		.set({ category: merged[0]!, categories: merged })
+		.where(eq(events.id, group.canonicalId));
 	filled += 1;
 }
-if (filled > 0)
-	console.log(`filled in the category of ${filled} canonical rows from their duplicates`);
+const groupedIds = new Set(groups.flatMap((g) => [g.canonicalId, ...g.duplicateIds]));
+for (const row of rows) {
+	if (groupedIds.has(row.id) || row.categories.length > 0) continue;
+	await db
+		.update(events)
+		.set({ categories: [row.category] })
+		.where(eq(events.id, row.id));
+}
+if (filled > 0) console.log(`merged categories on ${filled} canonical rows from their duplicates`);
 
 // A canonical must never point at anything, or a listing that filters on null would hide the row
 // it just chose to keep.

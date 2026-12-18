@@ -151,9 +151,10 @@ class _Review(BaseModel):
 
 def _record(candidate: CuratorCandidate) -> list[str]:
     """One event, as everything either agent is told about it."""
+    categories = ", ".join(candidate.categories or [candidate.category])
     lines = [
         f"[{candidate.id}] {candidate.title}",
-        f"    Kategori: {candidate.category}",
+        f"    Kategori: {categories}",
         f"    Tid: {candidate.starts_at}",
         (
             f"    Stad: {candidate.venue_name or '(ikkje oppgitt)'}, "
@@ -255,9 +256,10 @@ def _admissible(picks: list[_DraftPick], candidates: list[CuratorCandidate]) -> 
             continue
         if any(k.event_id == pick.event_id for k in kept):
             continue
-        if candidate.category in seen_categories:
+        candidate_categories = set(candidate.categories or [candidate.category])
+        if candidate_categories & seen_categories:
             continue
-        seen_categories.add(candidate.category)
+        seen_categories.update(candidate_categories)
         kept.append(pick)
         if len(kept) == MAX_PICKS:
             break

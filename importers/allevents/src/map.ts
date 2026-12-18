@@ -1,5 +1,5 @@
 import { zonedWallClockToInstant } from '@hendingar/core/datetime';
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { UpstreamDetail, UpstreamEvent } from './api.ts';
 import { organiserUrl, type AlleventsOrganiser } from './organisers.ts';
 import { fromLine, type ParsedAddress } from '@hendingar/core/address';
@@ -69,12 +69,17 @@ const CATEGORY_RULES: ReadonlyArray<{ slugs: readonly string[]; category: Catego
  * Case is folded because the source does not: one of the eight jazz events says `["Concerts",
  * "Music", "Entertainment"]` while the other seven are lowercase.
  */
-export function mapCategory(categories: readonly string[] | null | undefined): CategorySlug {
+export function mapCategories(categories: readonly string[] | null | undefined): CategorySlug[] {
 	const present = new Set((categories ?? []).map((c) => c.trim().toLowerCase()).filter(Boolean));
+	const hits: CategorySlug[] = [];
 	for (const rule of CATEGORY_RULES) {
-		if (rule.slugs.some((slug) => present.has(slug))) return rule.category;
+		if (rule.slugs.some((slug) => present.has(slug))) hits.push(rule.category);
 	}
-	return 'anna';
+	return hits.length > 0 ? normaliseCategories(hits[0]!, hits.slice(1)) : ['anna'];
+}
+
+export function mapCategory(categories: readonly string[] | null | undefined): CategorySlug {
+	return mapCategories(categories)[0]!;
 }
 
 /* -------------------------------------------------------------------------------- locality ---- */
@@ -399,6 +404,7 @@ export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string;
@@ -486,10 +492,13 @@ export function mapEvent(
 	const venueName = venueNameFrom(input.location, input.venue?.street, organiser.venueFallback);
 	const poster = posterFrom(input.banner_url);
 
+	const categories = mapCategories(input.categories);
+
 	return {
 		externalId,
 		title,
-		category: mapCategory(input.categories),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		endsAt,
 		venueName,

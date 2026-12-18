@@ -46,6 +46,7 @@ export type WeekendPick = {
 	reason: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	venueName: string | null;
 	municipality: string | null;
@@ -81,6 +82,7 @@ async function candidates() {
 			title: events.title,
 			description: events.description,
 			category: events.category,
+			categories: events.categories,
 			startsAt: events.startsAt,
 			venueTimeZone: venues.timezone,
 			venueName: venues.name,
@@ -183,6 +185,7 @@ export async function picksFor(date: string): Promise<WeekendPick[]> {
 			reason: curatorPicks.reason,
 			title: events.title,
 			category: events.category,
+			categories: events.categories,
 			startsAt: events.startsAt,
 			venueName: venues.name,
 			municipality: venues.municipality,
@@ -216,6 +219,7 @@ export async function picksFor(date: string): Promise<WeekendPick[]> {
 			reason: row.reason,
 			title: row.title,
 			category: row.category,
+			categories: row.categories,
 			startsAt: row.startsAt,
 			venueName: row.venueName,
 			municipality: row.municipality,
@@ -316,6 +320,7 @@ async function curateOnce(): Promise<CurationOutcome> {
 				title: row.title,
 				description: row.description,
 				category: row.category,
+				categories: row.categories,
 				startsAt: row.startsAt.toISOString(),
 				venueName: row.venueName,
 				municipality: row.municipality,

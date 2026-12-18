@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CATEGORIES } from '@hendingar/core/taxonomy';
+	import { CATEGORIES, MAX_EVENT_CATEGORIES } from '@hendingar/core/taxonomy';
 	import {
 		DEFAULT_TIME_ZONE,
 		formatEventTime,
@@ -127,6 +127,7 @@
 					f.set({
 						title: found.title,
 						category: found.category,
+						extraCategories: found.categories.slice(1),
 						date: found.date,
 						startTime: found.startTime,
 						venueName: found.venueName,
@@ -196,6 +197,7 @@
 					title: draft.title,
 					description: draft.description || undefined,
 					category: draft.category,
+					extraCategories: draft.extraCategories,
 					date: draft.date,
 					startTime: draft.startTime,
 					endTime: draft.endTime || undefined,
@@ -209,6 +211,7 @@
 					repeatNth: NTH_VALUES.find((v) => v === draft.repeatNth),
 					repeatUntil: draft.repeatUntil || undefined
 				});
+				if (draft.extraCategories.length > 0) extraCatsOpen = true;
 				method = draft.method === 'photo' || draft.method === 'link' ? draft.method : 'form';
 				// The picture that came with the link the first time. Put back in the box rather
 				// than quietly dropped on the way to a second attempt.
@@ -693,12 +696,18 @@
 			});
 			firstDate ??= next?.localDate;
 		}
+		const primaryCategory = draft.category ?? draft.categories[0];
+		const extraCategories = (draft.categories ?? [])
+			.filter((c) => c !== primaryCategory && c !== 'anna')
+			.slice(0, MAX_EVENT_CATEGORIES - 1);
+		if (extraCategories.length > 0) extraCatsOpen = true;
 		// Only overwrite with what was actually read. A null from the model is "I could not tell",
 		// not "clear the box the person already typed in".
 		f.set({
 			title: draft.title ?? undefined,
 			description: draft.description ?? undefined,
-			category: draft.category ?? undefined,
+			category: primaryCategory ?? undefined,
+			extraCategories,
 			date: firstDate,
 			startTime: draft.startTime ?? undefined,
 			endTime: draft.endTime ?? undefined,
@@ -781,6 +790,16 @@
 	}
 
 	const repeating = $derived(Boolean(f.repeats.value()) && f.repeats.value() !== 'nei');
+
+	const extraCategories = $derived(
+		(f.extraCategories.value() ?? []).filter(
+			(c): c is (typeof CATEGORIES)[number]['slug'] => typeof c === 'string'
+		)
+	);
+
+	let extraCatsOpen = $state(
+		(f.extraCategories.value()?.length ?? 0) > 0 || (f.extraCategories.issues()?.length ?? 0) > 0
+	);
 
 	/** Live echo of the chosen rule, so nobody has to reason about checkboxes in their head. */
 	const repeatSummary = $derived.by(() => {
@@ -1270,6 +1289,7 @@
 								title: f.title.value() ?? '',
 								description: f.description.value() ?? '',
 								category: f.category.value() ?? '',
+								extraCategories,
 								date: f.date.value() ?? '',
 								startTime: f.startTime.value() ?? '',
 								venueName: f.venueName.value() ?? '',
@@ -1300,7 +1320,13 @@
 						id="category"
 						{...f.category.as('select')}
 						required
-						oninput={() => ownField('category')}
+						oninput={(e) => {
+							ownField('category');
+							const chosen = e.currentTarget.value;
+							if (chosen && extraCategories.some((c) => c === chosen)) {
+								f.extraCategories.set(extraCategories.filter((c) => c !== chosen));
+							}
+						}}
 					>
 						<option value="">Vel kategori</option>
 						{#each CATEGORIES as category (category.slug)}
@@ -1311,6 +1337,33 @@
 						<span class="field__error">{issue.message}</span>
 					{/each}
 				</p>
+				{#if !contributing}
+					<details
+						class="extra-cats field--wide"
+						open={extraCatsOpen || (f.extraCategories.issues()?.length ?? 0) > 0}
+						ontoggle={(e) => (extraCatsOpen = e.currentTarget.open)}
+					>
+						<summary class="extra-cats__sum">
+							Fleire kategoriar <span class="field__opt">valfritt, opptil to til</span>
+						</summary>
+						<div class="extra-cats__row">
+							{#each CATEGORIES.filter((c) => c.slug !== 'anna' && c.slug !== f.category.value()) as cat (cat.slug)}
+								{@const picked = extraCategories.includes(cat.slug)}
+								{@const full = extraCategories.length >= MAX_EVENT_CATEGORIES - 1}
+								<label class="extra-cats__opt" class:extra-cats__opt--off={!picked && full}>
+									<input
+										{...f.extraCategories.as('checkbox', cat.slug)}
+										disabled={!picked && full}
+									/>
+									<span>{cat.label}</span>
+								</label>
+							{/each}
+						</div>
+						{#each f.extraCategories.issues() ?? [] as issue (issue.message)}
+							<span class="field__error">{issue.message}</span>
+						{/each}
+					</details>
+				{/if}
 			</div>
 		</fieldset>
 
@@ -2303,6 +2356,61 @@
 		opacity: 0;
 		margin: 0;
 		cursor: pointer;
+	}
+	.extra-cats {
+		display: grid;
+		gap: 0.5rem;
+		min-inline-size: 0;
+	}
+	.extra-cats__sum {
+		font-family: var(--font-mono);
+		font-size: var(--step-micro);
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--peach-dim);
+		cursor: pointer;
+	}
+	.extra-cats__sum:hover {
+		color: var(--peach-hi);
+	}
+	.extra-cats__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-block-start: 0.35rem;
+	}
+	.extra-cats__opt {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		font-family: var(--font-mono);
+		font-size: var(--step-micro);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		border: var(--rule) solid var(--peach-line);
+		padding: 0.45em 0.65em;
+		cursor: pointer;
+	}
+	.extra-cats__opt:has(input:checked) {
+		background: var(--peach);
+		color: var(--navy-900);
+		border-color: var(--peach);
+	}
+	.extra-cats__opt:has(input:focus-visible) {
+		outline: 2px solid var(--peach);
+		outline-offset: 2px;
+	}
+	.extra-cats__opt--off {
+		opacity: 0.45;
+		cursor: default;
+	}
+	.extra-cats__opt input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: inherit;
 	}
 	.repeat__echo {
 		margin: 0;

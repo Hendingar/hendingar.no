@@ -1,5 +1,5 @@
 import { zonedWallClockToInstant } from '@hendingar/core/datetime';
-import type { CategorySlug } from '@hendingar/core/taxonomy';
+import { normaliseCategories, type CategorySlug } from '@hendingar/core/taxonomy';
 import type { KyrkjaInstance, RawEvent } from './api.ts';
 import { slugifyVenue } from '@hendingar/core/slug';
 
@@ -52,16 +52,24 @@ export function isPrivateOccasion(label: string): boolean {
 	return PRIVATE_LABELS.has(label.trim().toLowerCase());
 }
 
-export function mapCategory(label: string): CategorySlug {
+export function mapCategories(label: string): CategorySlug[] {
 	const key = label.trim().toLowerCase();
-	if (!key) return DEFAULT_CATEGORY;
-	return CATEGORY_BY_LABEL[key] ?? DEFAULT_CATEGORY;
+	if (!key) return [DEFAULT_CATEGORY];
+	const override = CATEGORY_BY_LABEL[key];
+	// A church concert is both `musikk` and `kyrkjeliv`: readers filtering to music find it, and
+	// readers hiding church events on `/meg` still hide it.
+	return override ? normaliseCategories(override, [DEFAULT_CATEGORY]) : [DEFAULT_CATEGORY];
+}
+
+export function mapCategory(label: string): CategorySlug {
+	return mapCategories(label)[0]!;
 }
 
 export type MappedEvent = {
 	externalId: string;
 	title: string;
 	category: CategorySlug;
+	categories: CategorySlug[];
 	startsAt: Date;
 	endsAt: Date | null;
 	venueName: string | null;
@@ -111,10 +119,13 @@ export function mapEvent(input: RawEvent, instance: KyrkjaInstance): MappedEvent
 
 	const venueName = input.location || instance.venueFallback;
 
+	const categories = mapCategories(input.label);
+
 	return {
 		externalId,
 		title: input.title,
-		category: mapCategory(input.label),
+		category: categories[0]!,
+		categories,
 		startsAt,
 		// The calendar states a start and never an end. Inventing a duration would be inventing
 		// data; a null end is the honest answer and the UI already handles it.
