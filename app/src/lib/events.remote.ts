@@ -1,3 +1,4 @@
+import { venuePoint } from '@hendingar/core/venue-aliases';
 import { query } from '$app/server';
 import { z } from 'zod';
 import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
@@ -54,73 +55,105 @@ import { areaBySlug } from '@hendingar/core/area';
  * same unfiltered data.
  */
 
-export const listEvents = query(
-	eventQuerySchema.extend({ pils: z.boolean().optional() }),
-	async ({ from, to, category, source, municipality, area, q, venue, pils, limit, offset }) => {
-		const since = from ? new Date(from) : new Date();
-		// Its own instant, not `since`: a caller can ask for a window starting next month, and
-		// "starts in" is always measured from now rather than from the edge of the window.
-		const now = new Date();
+const listingSchema = eventQuerySchema.extend({ pils: z.boolean().optional() });
+function listingCondition({
+	from,
+	to,
+	category,
+	source,
+	municipality,
+	area,
+	q,
+	venue,
+	pils
+}: z.output<typeof listingSchema>) {
+	const since = from ? new Date(from) : new Date();
+	return and(
+		// Only canonical rows: several sources report the same concert, and without this the
+		// listing shows the same evening twice under two spellings.
+		listed,
+		// An event that has started but not ended is still happening, and must stay
+		// visible. Filtering on startsAt alone hid a three-hour concert for its whole
+		// duration, and a weekend festival for the entire weekend.
+		notOver(since),
+		pils ? pilsFilter() : undefined,
+		to ? lte(events.startsAt, new Date(to)) : undefined,
+		category ? eq(events.category, category) : undefined,
+		/*
+		 * Match the whole group, not just the row that won. `innsendt` is checked first
+		 * because it is not a row in `sources`: the group match would search for a slug
+		 * that is deliberately not there and quietly return nothing.
+		 */
+		source === SUBMITTED_SLUG ? submittedByHand : source ? fromSourceGroup(source) : undefined,
+		municipality ? eq(venues.municipality, municipality) : undefined,
+		// Stord or Bømlo, the chip on every card. Fitjar is under Stord — see area.ts.
+		area ? inArray(venues.municipality, [...(areaBySlug(area)?.municipalities ?? [])]) : undefined,
+		/*
+		 * One venue, matched exactly on its name.
+		 *
+		 * The suggestions offer venue names and the URL carries one, so this is a
+		 * filter rather than a second search: `?stad=Stord kyrkje` means that place,
+		 * not every place with "stord" in the name.
+		 */
+		venue ? eq(venues.name, venue) : undefined,
+		matchesSearch(q)
+	);
+}
 
-		const rows = await db()
-			.select(tileColumns)
-			.from(events)
-			.leftJoin(venues, eq(events.venueId, venues.id))
-			.leftJoin(sources, eq(events.sourceId, sources.id))
-			/*
-			 * Joined for the search, not for the select.
-			 *
-			 * The organiser is one of the four fields a query matches against — "bømlo turlag" is
-			 * how somebody looks for the turlag's walks — and a left join cannot change which rows
-			 * come back, only what can be asked about them.
-			 */
-			.leftJoin(organizers, eq(events.organizerId, organizers.id))
-			.where(
-				and(
-					// Only canonical rows: several sources report the same concert, and without this the
-					// listing shows the same evening twice under two spellings.
-					listed,
-					// An event that has started but not ended is still happening, and must stay
-					// visible. Filtering on startsAt alone hid a three-hour concert for its whole
-					// duration, and a weekend festival for the entire weekend.
-					notOver(since),
-					pils ? pilsFilter() : undefined,
-					to ? lte(events.startsAt, new Date(to)) : undefined,
-					category ? eq(events.category, category) : undefined,
-					/*
-					 * Match the whole group, not just the row that won. `innsendt` is checked first
-					 * because it is not a row in `sources`: the group match would search for a slug
-					 * that is deliberately not there and quietly return nothing.
-					 */
-					source === SUBMITTED_SLUG
-						? submittedByHand
-						: source
-							? fromSourceGroup(source)
-							: undefined,
-					municipality ? eq(venues.municipality, municipality) : undefined,
-					// Stord or Bømlo, the chip on every card. Fitjar is under Stord — see area.ts.
-					area
-						? inArray(venues.municipality, [...(areaBySlug(area)?.municipalities ?? [])])
-						: undefined,
-					/*
-					 * One venue, matched exactly on its name.
-					 *
-					 * The suggestions offer venue names and the URL carries one, so this is a
-					 * filter rather than a second search: `?stad=Stord kyrkje` means that place,
-					 * not every place with "stord" in the name.
-					 */
-					venue ? eq(venues.name, venue) : undefined,
-					matchesSearch(q)
-				)
-			)
-			// Ordered by the same effective instant the grouping uses, so day groups stay contiguous.
-			.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
-			.limit(limit)
-			.offset(offset);
+export const mapEvents = query(listingSchema, async (filter) => {
+	const rows = await db()
+		.select({
+			id: events.id,
+			title: events.title,
+			category: events.category,
+			startsAt: events.startsAt,
+			zone: venues.timezone,
+			source: sources.slug,
+			rawName: venues.name,
+			name: venueLabelSql,
+			lat: venues.latitude,
+			lon: venues.longitude,
+			address: venues.address,
+			municipality: venues.municipality
+		})
+		.from(events)
+		.leftJoin(venues, eq(events.venueId, venues.id))
+		.leftJoin(sources, eq(events.sourceId, sources.id))
+		.leftJoin(organizers, eq(events.organizerId, organizers.id))
+		.where(listingCondition(filter))
+		.orderBy(asc(events.startsAt), asc(events.id));
+	return rows.map(({ source, rawName, ...row }) => {
+		if (row.lat != null && row.lon != null) return row;
+		const fallback = venuePoint(source, rawName, row.municipality);
+		return fallback ? { ...row, ...fallback } : row;
+	});
+});
+export type MapRow = Awaited<ReturnType<typeof mapEvents>>[number];
 
-		return withStartsIn(rows, now);
-	}
-);
+export const listEvents = query(listingSchema, async (filter) => {
+	const { limit, offset } = filter;
+	const now = new Date();
+	const rows = await db()
+		.select(tileColumns)
+		.from(events)
+		.leftJoin(venues, eq(events.venueId, venues.id))
+		.leftJoin(sources, eq(events.sourceId, sources.id))
+		/*
+		 * Joined for the search, not for the select.
+		 *
+		 * The organiser is one of the four fields a query matches against — "bømlo turlag" is
+		 * how somebody looks for the turlag's walks — and a left join cannot change which rows
+		 * come back, only what can be asked about them.
+		 */
+		.leftJoin(organizers, eq(events.organizerId, organizers.id))
+		.where(listingCondition(filter))
+		// Ordered by the same effective instant the grouping uses, so day groups stay contiguous.
+		.orderBy(sql`greatest(${events.startsAt}, now())`, asc(events.startsAt))
+		.limit(limit)
+		.offset(offset);
+
+	return withStartsIn(rows, now);
+});
 
 /**
  * How many upcoming events each source has, for the source filter.
