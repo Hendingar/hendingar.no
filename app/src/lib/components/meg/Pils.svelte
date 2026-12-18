@@ -18,20 +18,20 @@
 </script>
 
 <Switch id="pils" label="Pils" {on} onToggle={toggle}>
-	Vis hendingar frå kl. 18 på stader med skjenkjeløyve på Bømlo og Stord,
-	utan kino. Sjekk med arrangøren om dei serverer øl.
+	Vis hendingar frå kl. 18 med opplyst alkoholservering, 18-årsgrense eller treff i
+	løyvelista for Bømlo og Stord. Kino er utelate. Sjekk med arrangøren om dei serverer øl.
 </Switch>
 
 {#if on}
 	<div aria-live="polite">
 		{#await listPils()}
-			<p>Leitar etter hendingar på stader med skjenkjeløyve …</p>
+			<p>Leitar etter kveldshendingar …</p>
 		{:then events}
 			{#if events.length}
 				<p>Viser opptil 60 hendingar. Sjekk programmet hos arrangøren.</p>
 				<EventsByDay {events} headingLevel={3} />
 			{:else}
-				<p>Ingen treff med stadfesta løyve enno. Oversikta kan vere ufullstendig.</p>
+				<p>Ingen treff enno. Oversikta kan vere ufullstendig.</p>
 			{/if}
 		{:catch}
 			<p>Klarte ikkje å hente hendingane. Slå Pils av og på for å prøve igjen.</p>
