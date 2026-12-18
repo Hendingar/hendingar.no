@@ -3,6 +3,7 @@ import type { AnyColumn, SQL } from 'drizzle-orm';
 import { events, organizers, sources, venues } from '@hendingar/core/schema';
 import { stillListedUpstream } from '@hendingar/core/gone-upstream';
 import { hasSearch, likePattern, searchTokens } from '@hendingar/core/search';
+import { venueLabelSql } from './venue-label.ts';
 
 /*
  * The clauses every listing shares.
@@ -181,7 +182,7 @@ export const tileColumns = {
 	category: events.category,
 	startsAt: events.startsAt,
 	endsAt: events.endsAt,
-	venueName: venues.name,
+	venueName: venueLabelSql,
 	venueTimeZone: venues.timezone,
 	municipality: venues.municipality,
 	posterUrl: events.posterUrl,

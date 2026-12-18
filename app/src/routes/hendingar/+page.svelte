@@ -10,6 +10,7 @@
 	import { listCategoryCounts, listEvents, listSourceCounts } from '../../lib/events.remote';
 	import { heartCounts } from '../../lib/hearts.remote';
 	import { filterTokens, filtersFromParams, isUnfiltered } from '../../lib/listing-url.ts';
+	import { areaBySlug } from '@hendingar/core/area';
 
 	/**
 	 * The filter is a URL, not a client-side toggle.
@@ -44,10 +45,12 @@
 			delete next.kategori;
 		}
 		if (next.kjelde && !sourceCounts.some((s) => s.slug === next.kjelde)) delete next.kjelde;
+		if (next.kommune && !areaBySlug(next.kommune)) delete next.kommune;
 		return next;
 	});
 
 	const active = $derived(filters.kategori as CategorySlug | undefined);
+	const area = $derived(areaBySlug(filters.kommune));
 	const activeSourceName = $derived(
 		sourceCounts.find((s) => s.slug === filters.kjelde)?.name ?? undefined
 	);
@@ -88,6 +91,7 @@
 			category: active,
 			source: filters.kjelde,
 			venue: filters.stad,
+			area: area?.slug,
 			q: filters.q
 		})
 	);
@@ -142,7 +146,8 @@
 	const heading = $derived.by(() => {
 		if (filters.q) return `Søk: ${filters.q}`;
 		if (filters.stad) return filters.stad;
-		return active ? categoryLabel(active) : 'Alle hendingar';
+		if (active) return categoryLabel(active);
+		return area ? `Hendingar i ${area.label}` : 'Alle hendingar';
 	});
 	const openEnded = $derived(Boolean(filters.q || filters.stad));
 </script>
@@ -173,7 +178,8 @@
 	/>
 {/if}
 
-<div class="shell list">
+<!-- Asked for church events by name: the Jesus switch would empty the page, so it stands aside. -->
+<div class="shell list" data-jesus-ok={active === 'kyrkjeliv' ? '' : undefined}>
 	<p class="label">Full liste</p>
 	<!-- The heading states what the list is filtered to, because a page that says only "Musikk"
 	     while also filtered to one library is describing itself inaccurately. -->
@@ -240,6 +246,7 @@
 			category={active}
 			source={filters.kjelde}
 			venue={filters.stad}
+			area={area?.slug}
 			q={filters.q}
 			headingLevel={2}
 		/>

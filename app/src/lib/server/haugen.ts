@@ -7,6 +7,7 @@ import { db } from './db';
 import { listed, matchesSearch, notOver, sourceMarksFor } from './listing.ts';
 import { comparePile, rankForQuery } from './verifier.ts';
 import { whenWords } from '../haugen.ts';
+import { venueLabelSql } from './venue-label.ts';
 
 /**
  * The server half of `/haugen`: which events are in the pile, and how a question is answered.
@@ -63,7 +64,7 @@ export async function pileEvents() {
 			category: events.category,
 			description: events.description,
 			startsAt: events.startsAt,
-			venueName: venues.name,
+			venueName: venueLabelSql,
 			venueTimeZone: venues.timezone,
 			municipality: venues.municipality,
 			organizerName: organizers.name,

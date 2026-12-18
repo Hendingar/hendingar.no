@@ -10,7 +10,7 @@ body:
         *Propose an event source* template instead.
 
         Before writing: check the **What it does not do** section of the
-        [README](https://github.com/Hendingar/hendingar.no#what-it-does-not-do).
+        [README](https://github.com/Hendingar/hendingar.no#what-it-will-never-be).
         Ticketing, payments, ads, social features and pay-to-rank are permanent non-goals —
         proposals in those areas will be closed regardless of how well they're argued.
   - type: textarea

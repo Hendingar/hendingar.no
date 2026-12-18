@@ -31,7 +31,7 @@ describe('the checks', () => {
 		// Count the rows of the verification table structurally. Matching stage names would be
 		// brittle in both directions: prettier pads the cells, and the rendered copy is Nynorsk
 		// while the README is English, so only the count is comparable.
-		const rows = section('## Agentic verification', '## Status')
+		const rows = section('## How it works', '## Ask your assistant')
 			.split('\n')
 			.filter((line) => line.trimStart().startsWith('|'))
 			.filter((line) => !/^\|[\s|:-]+\|$/.test(line.trim())) // drop the --- separator

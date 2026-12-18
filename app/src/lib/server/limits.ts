@@ -44,6 +44,11 @@ const POLICIES = {
 	/** One more view. Counted per page open, so a person browsing quickly stays far below it. */
 	view: new RateLimiter(60, MINUTE),
 	/**
+	 * One page view for /statistikk (traffic.remote.ts). Fires on every navigation, so the burst is
+	 * the same as a fast reader clicking through days; a script inflating the numbers stops here.
+	 */
+	traffic: new RateLimiter(60, MINUTE),
+	/**
 	 * One call to the MCP server (ADR 0024). Free to answer — every tool is a read the site already
 	 * serves by GET — so this bounds database load, not a bill. An assistant answering one question
 	 * makes three to ten calls; sixty a minute is a busy conversation, not a crawl.

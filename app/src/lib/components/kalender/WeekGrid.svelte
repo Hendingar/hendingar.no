@@ -11,7 +11,7 @@
 		weekSpan
 	} from '../../calendar.ts';
 	import WeekPeek from './WeekPeek.svelte';
-	import type { WeekSpanningEvent, WeekTimedEvent } from '../../events.remote';
+	import type { WeekSpanningEvent, WeekTimedEvent } from '../../calendar.remote';
 
 	/**
 	 * One week against a shared time axis.
@@ -224,6 +224,7 @@
 				{#each spanning as event (event.id)}
 					<li
 						class="week__span"
+						data-category={event.category}
 						style:grid-column="{bandColumn(event.fromDate)} / {bandColumn(event.toDate) + 1}"
 					>
 						<a class="week__spanlink" href={eventPath(event.id, event.title)}>
@@ -252,7 +253,11 @@
 			<p class="week__bandlabel week__bandlabel--outside">Utanom<br />rutenettet</p>
 			<ul class="week__band week__band--outside">
 				{#each outside as block (block.event.id)}
-					<li class="week__span" style:grid-column={bandColumn(block.event.localDate)}>
+					<li
+						class="week__span"
+						data-category={block.event.category}
+						style:grid-column={bandColumn(block.event.localDate)}
+					>
 						<a
 							class="week__spanlink"
 							href={eventPath(block.event.id, block.event.title)}
@@ -289,6 +294,7 @@
 				{#each day.visible as block (block.event.id)}
 					<a
 						class="week__block"
+						data-category={block.event.category}
 						href={eventPath(block.event.id, block.event.title)}
 						style:--from={block.start - span.start}
 						style:--len={block.end - block.start}
