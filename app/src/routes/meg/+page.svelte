@@ -1,7 +1,7 @@
 <script lang="ts">
 	import HeartedEvents from '../../lib/components/meg/HeartedEvents.svelte';
 	import CountingSwitch from '../../lib/components/meg/CountingSwitch.svelte';
-	import JesusSwitch from '../../lib/components/meg/JesusSwitch.svelte';
+	import ContentPrefs from '../../lib/components/meg/ContentPrefs.svelte';
 
 	/**
 	 * The reader's own corner, behind the person icon in the menu bar: the filters they have set,
@@ -28,9 +28,9 @@
 		nettlesaren.
 	</p>
 
-	<section class="me__section" aria-labelledby="h-filter">
-		<h2 id="h-filter" class="me__h">Filter</h2>
-		<JesusSwitch />
+	<section class="me__section" aria-labelledby="h-innhald">
+		<h2 id="h-innhald" class="me__h">Innhald</h2>
+		<ContentPrefs />
 	</section>
 
 	<section class="me__section" aria-labelledby="h-privacy">

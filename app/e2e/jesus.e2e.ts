@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * The Jesus switch on /meg: off hides church events (`kyrkjeliv`) in every listing, for this
- * browser only.
+ * Content checkboxes on /meg: unchecking a category (e.g. `Kyrkjeliv (Jesus)`) or an area
+ * (`Stord`, `Bømlo`) hides matching events in every listing, for this browser only.
  *
  * Hermetic without care: the preference is per-context localStorage, and the seed carries one
  * church event ("Songkveld i Stord kyrkje", tomorrow) among the others.
@@ -12,7 +12,9 @@ const CHURCH = 'Songkveld i Stord kyrkje';
 const churchTile = (page: import('@playwright/test').Page) =>
 	page.locator('article.tile', { hasText: CHURCH });
 
-test('switching Jesus off hides church events everywhere, and it sticks', async ({ page }) => {
+test('unchecking Kyrkjeliv (Jesus) hides church events everywhere, and it sticks', async ({
+	page
+}) => {
 	await page.goto('/hendingar');
 	await expect(churchTile(page)).toBeVisible();
 	// Only a listing that hides something should say so.
@@ -20,10 +22,18 @@ test('switching Jesus off hides church events everywhere, and it sticks', async 
 
 	await page.locator('nav a[href="/meg"]').click();
 	await expect(page).toHaveURL(/\/meg$/);
-	const sw = page.getByRole('switch', { name: /jesus/i });
-	await expect(sw).toHaveAttribute('aria-checked', 'true');
-	await sw.click();
-	await expect(sw).toHaveAttribute('aria-checked', 'false');
+	await expect(
+		page.getByRole('heading', { level: 3, name: 'Brytar, filter eller avkryssing?' })
+	).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Stord' })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Bømlo' })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Musikk' })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Kino' })).toBeChecked();
+
+	const box = page.getByRole('checkbox', { name: /kyrkjeliv \(jesus\)/i });
+	await expect(box).toBeChecked();
+	await box.click();
+	await expect(box).not.toBeChecked();
 
 	await page.goto('/hendingar');
 	await expect(churchTile(page)).toBeHidden();
@@ -36,14 +46,14 @@ test('switching Jesus off hides church events everywhere, and it sticks', async 
 	await page.waitForSelector('html[data-jesus="av"]', { state: 'attached' });
 	await expect(churchTile(page)).toBeHidden();
 
-	// Back on: the event returns.
+	// Checked again: the event returns.
 	await page.goto('/meg');
-	// Tap until it answers: right after `goto` the switch may not be hydrated yet, and a tap in
+	// Tap until it answers: right after `goto` the page may not be hydrated yet, and a tap in
 	// that gap is lost (the same gap that flaked the hearts spec).
-	const again = page.getByRole('switch', { name: /jesus/i });
+	const again = page.getByRole('checkbox', { name: /kyrkjeliv \(jesus\)/i });
 	await expect(async () => {
 		await again.click();
-		await expect(again).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+		await expect(again).toBeChecked({ timeout: 500 });
 	}).toPass();
 	await page.goto('/hendingar');
 	await expect(churchTile(page)).toBeVisible();

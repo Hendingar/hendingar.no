@@ -4,14 +4,110 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<!--
-			Before first paint, so a reader who switched Jesus off never sees the church events flash
-			in and out. The nonce is what lets it past the CSP; jesus.svelte.ts sets the same
-			attribute after hydration, so a page where this is blocked still ends up right.
+			Before first paint, so a reader who unchecked an area or category on /meg never sees
+			hidden events flash in and out. The nonce is what lets it past the CSP;
+			content-prefs.svelte.ts keeps the same `<style id="hendingar-hide">` updated after
+			hydration.
 		-->
 		<script nonce="%sveltekit.nonce%">
 			try {
-				if (localStorage.getItem('hendingar:jesus') === 'av')
-					document.documentElement.dataset.jesus = 'av';
+				var ok = /^[a-z-]+$/;
+				var clean = function (xs) {
+					return Array.isArray(xs)
+						? xs.filter(function (s) {
+								return typeof s === 'string' && ok.test(s);
+							})
+						: [];
+				};
+				var raw = localStorage.getItem('hendingar:skjul');
+				var cats = [];
+				var areas = [];
+				if (raw !== null) {
+					var p = JSON.parse(raw);
+					if (p && typeof p === 'object') {
+						cats = clean(p.categories);
+						areas = clean(p.areas);
+					}
+				} else if (localStorage.getItem('hendingar:jesus') === 'av') {
+					cats = ['kyrkjeliv'];
+				}
+				if (cats.indexOf('kyrkjeliv') !== -1) document.documentElement.dataset.jesus = 'av';
+				if (cats.length || areas.length) {
+					document.documentElement.dataset.hasHidden = '1';
+					var rules = [];
+					cats.forEach(function (c) {
+						rules.push(
+							"body:not(:has([data-show-category='" +
+								c +
+								"'])) :is([data-category='" +
+								c +
+								"'],li:has(>[data-category='" +
+								c +
+								"'])):not([data-show-all] *){display:none!important}"
+						);
+					});
+					areas.forEach(function (a) {
+						rules.push(
+							"body:not(:has([data-show-area='" +
+								a +
+								"'])) :is([data-area='" +
+								a +
+								"'],li:has(>[data-area='" +
+								a +
+								"'])):not([data-show-all] *){display:none!important}"
+						);
+					});
+					var catSel = cats.map(function (c) {
+						return "[data-category='" + c + "']";
+					});
+					var areaSel = areas.map(function (a) {
+						return "[data-area='" + a + "']";
+					});
+					var showCats = cats
+						.map(function (c) {
+							return "[data-show-category='" + c + "']";
+						})
+						.join(',');
+					var showAreas = areas
+						.map(function (a) {
+							return "[data-show-area='" + a + "']";
+						})
+						.join(',');
+					var showAny = [showCats, showAreas].filter(Boolean).join(',');
+					rules.push(
+						'body:not(:has(' +
+							showAny +
+							')) [data-day-group]:not([data-show-all] *):not(:has([data-category]:not(' +
+							catSel.concat(areaSel).join(',') +
+							'))){display:none!important}'
+					);
+					if (showCats && areaSel.length) {
+						rules.push(
+							'body:has(' +
+								showCats +
+								'):not(:has(' +
+								showAreas +
+								')) [data-day-group]:not([data-show-all] *):not(:has([data-category]:not(' +
+								areaSel.join(',') +
+								'))){display:none!important}'
+						);
+					}
+					if (showAreas && catSel.length) {
+						rules.push(
+							'body:has(' +
+								showAreas +
+								'):not(:has(' +
+								showCats +
+								')) [data-day-group]:not([data-show-all] *):not(:has([data-category]:not(' +
+								catSel.join(',') +
+								'))){display:none!important}'
+						);
+					}
+					var st = document.createElement('style');
+					st.id = 'hendingar-hide';
+					st.textContent = rules.join('\n');
+					document.head.appendChild(st);
+				}
 			} catch {}
 		</script>
 		%sveltekit.head%

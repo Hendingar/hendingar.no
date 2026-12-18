@@ -178,8 +178,8 @@
 	/>
 {/if}
 
-<!-- Asked for church events by name: the Jesus switch would empty the page, so it stands aside. -->
-<div class="shell list" data-jesus-ok={active === 'kyrkjeliv' ? '' : undefined}>
+<!-- Asked for a category or area by name: the /meg preference for that axis stands aside so the page never empties itself. -->
+<div class="shell list" data-show-category={active} data-show-area={area?.slug}>
 	<p class="label">Full liste</p>
 	<!-- The heading states what the list is filtered to, because a page that says only "Musikk"
 	     while also filtered to one library is describing itself inaccurately. -->

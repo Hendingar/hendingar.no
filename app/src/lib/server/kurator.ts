@@ -48,6 +48,7 @@ export type WeekendPick = {
 	category: CategorySlug;
 	startsAt: Date;
 	venueName: string | null;
+	municipality: string | null;
 	venueTimeZone: string;
 	posterUrl: string | null;
 	posterSrcset: string | null;
@@ -184,6 +185,7 @@ export async function picksFor(date: string): Promise<WeekendPick[]> {
 			category: events.category,
 			startsAt: events.startsAt,
 			venueName: venues.name,
+			municipality: venues.municipality,
 			venueTimeZone: venues.timezone,
 			posterUrl: events.posterUrl,
 			posterSrcset: events.posterSrcset,
@@ -216,6 +218,7 @@ export async function picksFor(date: string): Promise<WeekendPick[]> {
 			category: row.category,
 			startsAt: row.startsAt,
 			venueName: row.venueName,
+			municipality: row.municipality,
 			// A venue without a zone is formatted in the pilot's, which is what every other listing
 			// does. Never the server's or the browser's — that silently shifts concerts by an hour.
 			venueTimeZone: row.venueTimeZone ?? DEFAULT_TIME_ZONE,
